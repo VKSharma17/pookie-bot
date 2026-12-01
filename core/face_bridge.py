@@ -65,11 +65,15 @@ class FaceBridgeServer:
         self.on_path_callback: Optional[Callable[[list], Any]] = None
         self.on_obstacle_callback: Optional[Callable[[str], Any]] = None
         self.on_persona_callback: Optional[Callable[[str], Any]] = None
+        self.on_teleop_callback: Optional[Callable[[str], Any]] = None
+        self.on_caregiver_speak_callback: Optional[Callable[[str], Any]] = None
+        self.on_teach_memory_callback: Optional[Callable[[Dict[str, Any]], Any]] = None
+        self.on_state_request_callback: Optional[Callable[[], Dict[str, Any]]] = None
         self._running = False
         self._stop_async_event: Optional[asyncio.Event] = None
 
     def has_stage_clients(self) -> bool:
-        return any(role == "stage" for role in list(self.clients.values()))
+        return any(role in ("stage", "remote") for role in list(self.clients.values()))
 
     async def _handler(self, websocket):
         """Handle incoming client connections."""
@@ -83,6 +87,12 @@ class FaceBridgeServer:
 
                     if msg_type == "client_role":
                         self.clients[websocket] = str(data.get("role", "face"))
+                        if self.on_state_request_callback and self.clients[websocket] in ("stage", "remote"):
+                            try:
+                                snap = self.on_state_request_callback()
+                                await websocket.send(json.dumps({"type": "thought", "thought": {"state_snapshot": snap, "persona_display": snap.get("persona_display")}}))
+                            except Exception:
+                                pass
 
                     elif msg_type in ("voice_command", "robot_command") and self.on_command_callback:
                         cmd_text = data.get("text") or data.get("cmd") or ""
@@ -93,6 +103,28 @@ class FaceBridgeServer:
                                     self.send_response(str(reply))
 
                             threading.Thread(target=run_cmd, args=(cmd_text,), daemon=True).start()
+
+                    elif msg_type == "teleop" and self.on_teleop_callback:
+                        direction = str(data.get("dir", "stop"))
+                        self.on_teleop_callback(direction)
+
+                    elif msg_type == "caregiver_speak" and self.on_caregiver_speak_callback:
+                        speech_text = str(data.get("text", "")).strip()
+                        if speech_text:
+                            threading.Thread(target=self.on_caregiver_speak_callback, args=(speech_text,), daemon=True).start()
+
+                    elif msg_type == "teach_memory" and self.on_teach_memory_callback:
+                        try:
+                            self.on_teach_memory_callback(data)
+                        except Exception:
+                            pass
+
+                    elif msg_type == "get_state" and self.on_state_request_callback:
+                        try:
+                            snap = self.on_state_request_callback()
+                            await websocket.send(json.dumps({"type": "thought", "thought": {"state_snapshot": snap, "persona_display": snap.get("persona_display")}}))
+                        except Exception:
+                            pass
 
                     elif msg_type == "follow_path" and self.on_path_callback:
                         waypoints = data.get("waypoints", [])
@@ -171,8 +203,21 @@ class FaceBridgeServer:
         self._broadcast({"type": "thought", "thought": thought})
 
     def broadcast_frames(self, overview_b64: str, eye_b64: str):
-        """Stream live MuJoCo overview and onboard eye frames strictly to stage clients."""
-        self._broadcast({"type": "frames", "overview": overview_b64, "eye": eye_b64}, role_filter="stage")
+        """Stream live overview and onboard eye frames to stage and mobile remote clients."""
+        if not self.loop or not self.clients:
+            return
+        targets = [
+            ws for ws, role in list(self.clients.items())
+            if role in ("stage", "remote")
+        ]
+        if not targets:
+            return
+        message = json.dumps({"type": "frames", "overview": overview_b64, "eye": eye_b64})
+        for ws in targets:
+            try:
+                asyncio.run_coroutine_threadsafe(ws.send(message), self.loop)
+            except Exception:
+                pass
 
     def start(self):
         """Start the WebSocket server in a background daemon thread."""

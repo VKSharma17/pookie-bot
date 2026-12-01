@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PookieBot — Warm Embodied Companionship Powered by Your Spare Smartphone</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --card: rgba(17, 24, 39, 0.85);
+      --border: rgba(148, 163, 184, 0.16);
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+      --green: #4ade80;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    body {
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(244, 114, 182, 0.10), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    .container { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+
+    nav {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px 0; border-bottom: 1px solid var(--border);
+    }
+    .logo { font-weight: 800; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    .nav-links { display: flex; gap: 18px; font-size: 14px; font-weight: 600; align-items: center; }
+
+    .hero { padding: 64px 0 44px; text-align: center; }
+    .badge {
+      display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--cyan);
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 54px); font-weight: 800; line-height: 1.12;
+      max-width: 840px; margin: 0 auto 18px; letter-spacing: -0.02em;
+    }
+    h1 span { background: linear-gradient(90deg, var(--cyan), var(--pink)); -webkit-background-clip: text; color: transparent; }
+    .subtitle {
+      font-size: clamp(16px, 2vw, 19px); color: var(--muted);
+      max-width: 720px; margin: 0 auto 28px;
+    }
+    .cta-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: 15px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+    }
+    .btn-primary { background: var(--cyan); color: #020617; border-color: var(--cyan); }
+    .btn:hover { transform: translateY(-1px); }
+
+    .demo-box {
+      margin: 24px auto 56px;
+      background: var(--card);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .demo-frame {
+      aspect-ratio: 16 / 9;
+      background: #030712;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; gap: 12px;
+    }
+
+    section { padding: 36px 0; }
+    h2 { font-size: 28px; font-weight: 800; margin-bottom: 10px; }
+    .sec-lead { color: var(--muted); max-width: 720px; margin-bottom: 24px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+    }
+    .card h3 { font-size: 17px; margin-bottom: 8px; color: var(--cyan); }
+    .card p { font-size: 14px; color: var(--muted); }
+
+    table {
+      width: 100%; border-collapse: collapse; background: var(--card);
+      border-radius: 16px; overflow: hidden; border: 1px solid var(--border); font-size: 14px;
+    }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: rgba(15, 23, 42, 0.9); color: var(--cyan); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr.highlight { background: rgba(56, 189, 248, 0.08); font-weight: 600; }
+
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 20px;
+    }
+    .metric {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center;
+    }
+    .metric strong { display: block; font-size: 24px; color: var(--green); }
+    .metric span { font-size: 12px; color: var(--muted); }
+
+    footer {
+      margin-top: 48px; padding: 28px 0 42px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; color: var(--muted); font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <div class="logo">🧸 <span>PookieBot</span></div>
+      <div class="nav-links">
+        <a href="#thesis">Thesis</a>
+        <a href="#architecture">3-Tier Stack</a>
+        <a href="#bom">BOM Comparison</a>
+        <a href="https://github.com/VKSharma17/pookie-bot" target="_blank">GitHub</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="badge">Zero-COGS Compute Head &bull; Sim-to-Real OpenBot HAL</div>
+      <h1>A Warm, Patient Home Companion — <span>Powered by Your Spare Smartphone.</span></h1>
+      <p class="subtitle">
+        Past social robots failed because they rebuilt a smartphone inside expensive plastic shells. PookieBot runs an empathetic, memory-grounded companion mind on any spare Android phone paired with a ~₹4,000 safe motorized base—starting with proactive Elder Care check-ins and evolving across family life stages.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#demo">▶ Watch 60s Demo</a>
+        <a class="btn" href="https://github.com/VKSharma17/pookie-bot" target="_blank">Explore Open Codebase</a>
+        <a class="btn" href="mailto:vinaykrishnasharma@gmail.com?subject=PookieBot%20Demo%20%26%20Early%20Access">Request Access</a>
+      </div>
+    </header>
+
+    <div class="demo-box" id="demo">
+      <div class="demo-frame">
+        <!-- Replace with unlisted YouTube embed once uploaded:
+        <iframe width="100%" height="100%" src="https://www.youtube.com/embed/YOUR_VIDEO_ID" frameborder="0" allowfullscreen style="border-radius:12px;"></iframe>
+        -->
+        <div style="font-size:38px;">🤖 📱 🛞</div>
+        <h3 style="font-size:20px;">PookieBot 60-Second Proof-of-Motion Showcase</h3>
+        <p style="color:#94a3b8;max-width:560px;font-size:14px;">
+          Live Android Smartphone Face &amp; Voice &bull; Mobile Caregiver Remote App (<code>remote.html</code>) &bull; Calibrated MuJoCo 4.0.1 Digital Twin &bull; &lt;20 cm Tier-1 Ultrasonic Safety Cutoff &bull; ArUco Auto-Docking.
+        </p>
+        <p style="font-size:12px;color:#38bdf8;">Live demo video link drops here upon upload.</p>
+      </div>
+    </div>
+
+    <section id="thesis">
+      <h2>Persistent Mind. Transient Hardware.</h2>
+      <p class="sec-lead">
+        Unlike static tabletop speakers or closed single-purpose kids' toys, PookieBot decouples its cognitive intelligence, voice, memory, and Pixar-style eye face from the chassis underneath.
+      </p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Proactive Family Check-Ins</h3>
+          <p>Built for urban dual-income and NRI families caring for aging parents at home. Delivers hydration &amp; medication nudges, relays verbatim family messages, and answers spatial room questions.</p>
+        </div>
+        <div class="card">
+          <h3>2. Evolves Across Life Stages</h3>
+          <p>Switch cleanly between <strong>Elder Care (Amma)</strong>, <strong>Kids &amp; Patient Tutor</strong>, and <strong>Adult Desk Focus</strong>—adapting voice warmth, speed limits, and persistent context without new hardware.</p>
+        </div>
+        <div class="card">
+          <h3>3. Remote Teleop Web App</h3>
+          <p>Family members open a simple mobile web URL (<code>/remote.html</code>) from anywhere on the network to view PookieBot's live camera, steer on a 2D map, or speak aloud through its speaker.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>3-Tier Safety-Gated Architecture</h2>
+      <p class="sec-lead">Cloud VLMs are non-deterministic. Physical safety at PookieBot never waits on the cloud.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Tier 3: Multimodal Brain &amp; Memory</h3>
+          <p>Gemini VLM reasoning with JSON action grounding, semantic room landmarks, persistent family profiles, and instant sub-10ms offline CV fallback.</p>
+        </div>
+        <div class="card">
+          <h3>Tier 2: Spare Smartphone Head</h3>
+          <p>HTML5 WebSocket Pixar-style eye engine (<code>face.html</code>), TTS/STT voice loop, HD camera, and zero-install Mobile Companion App (<code>remote.html</code>).</p>
+        </div>
+        <div class="card">
+          <h3>Tier 1: OpenBot Safe Body HAL</h3>
+          <p>115200-baud serial contract shared 1:1 between our calibrated MuJoCo 4.0.1 twin (1.21 kg, &plusmn;0.4 Nm) and physical Arduino + Cytron MDD3A + HC-SR04 hardware.</p>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><strong>&lt; 1 ms</strong><span>Voice STOP Preemption</span></div>
+        <div class="metric"><strong>20.0 cm</strong><span>Deterministic HAL E-STOP</span></div>
+        <div class="metric"><strong>~₹4,000</strong><span>Target Base Chassis BOM</span></div>
+        <div class="metric"><strong>12 / 12</strong><span>Automated Regression Checks</span></div>
+      </div>
+    </section>
+
+    <section id="bom">
+      <h2>Why PookieBot Cuts Companion Robot Cost by ~90%</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>Approx. Hardware Cost</th>
+            <th>Face / Compute / Cam</th>
+            <th>Hardware Lock-In</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Miko 3 / Mini</td>
+            <td>~₹20,000 – ₹28,000</td>
+            <td>Custom low-end screen &amp; SoC</td>
+            <td>Closed kids-only toy</td>
+          </tr>
+          <tr>
+            <td>Loona Petbot</td>
+            <td>~₹55,000 – ₹65,000</td>
+            <td>Proprietary display &amp; actuators</td>
+            <td>High repair/obsolescence cost</td>
+          </tr>
+          <tr class="highlight">
+            <td>PookieBot (Starter + Pro Ladder)</td>
+            <td>~₹4,000 Base + Spare Phone</td>
+            <td>Your Android AMOLED, Mic, Cam</td>
+            <td>Transient HAL: Sim &rarr; ₹4k Base &rarr; Pro (OAK-D + LiDAR)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <div>
+        <strong>PookieBot</strong> &bull; Independently built in Bengaluru by <strong>Vinay Krishna Sharma</strong>
+      </div>
+      <div>
+        Contact: <a href="mailto:vinaykrishnasharma@gmail.com">vinaykrishnasharma@gmail.com</a> &bull;
+        <a href="https://github.com/VKSharma17/pookie-bot" target="_blank">GitHub Repo</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

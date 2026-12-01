@@ -1,12 +1,12 @@
 """
-KinBot / PookieBot Multimodal Vision-Language Model (VLM) Agent
-===============================================================
-Connects simulated or physical camera frames, companion memory, and robot
-telemetry to the latest Gemini 4 / 3.x Multimodal models with:
-  1. Automatic .env loading & quota/availability-aware model fallback chain
-     (gemini-4-hydrogen -> gemini-4-neon -> gemini-3.8-flash -> gemini-3.5-flash).
-  2. Strict JSON response schema for grounded Physical AI tool execution.
-  3. Life-stage persona & persistent memory injection (Elder Care / Nursery / Focus).
+PookieBot Multimodal Vision-Language Model (VLM) Agent
+======================================================
+Connects simulated or physical camera frames, persistent memory, and spatial room
+landmarks to Gemini 3.x / 4.x Multimodal models with:
+  1. Automatic .env loading & quota/availability-aware model fallback chain.
+  2. Strict JSON response schema for grounded Physical AI skills, landmark
+     inspection, exact family message relay, and bubbly conversational chat.
+  3. Life-stage persona & persistent family/landmark memory injection.
   4. Sub-10ms deterministic local perception fallback when offline.
 """
 
@@ -41,6 +41,8 @@ RESPONSE_SCHEMA = {
             "type": "STRING",
             "enum": [
                 "navigate_waypoint",
+                "inspect_landmark",
+                "relay_message",
                 "approach_target",
                 "dock",
                 "patrol",
@@ -48,6 +50,7 @@ RESPONSE_SCHEMA = {
                 "dance",
                 "check_in",
                 "switch_persona",
+                "chat",
                 "idle",
             ],
         },
@@ -100,7 +103,7 @@ class VLMAgent:
                 self.client = genai.Client(
                     api_key=self.api_key,
                     http_options=types.HttpOptions(
-                        timeout=12000,
+                        timeout=15000,
                         retry_options=types.HttpRetryOptions(attempts=1),
                     ),
                 )
@@ -189,19 +192,23 @@ class VLMAgent:
         system_instruction = (
             f"{persona_cfg['system_focus']}\n"
             f"Persistent Memory: {mem_json}\n"
-            f"Robot Pose: {pose_str} | Forward Sonar: {sonar_str}\n"
-            "Known Home Room Landmarks (world XY meters):\n"
-            "  - Living Room Sofa / Amma: [1.25, 0.82]\n"
-            "  - Charging Pad / Dock (ArUco tag): action='dock', action_target='docking_station'\n"
-            "  - Water Bottle (green cylinder): action='approach_target', action_target='green_bottle'\n"
-            "  - Pillbox / Red Cube: action='approach_target', action_target='red_cube'\n"
-            "  - Nursery Crib Corner: [-1.10, 1.50]\n"
+            f"Pose: {pose_str} | Forward Sonar: {sonar_str}\n"
+            "Home Landmarks (XY meters):\n"
+            "  - Living Room Sofa / Amma / Mummy: [1.25, 0.82]\n"
+            "  - Center Coffee Table: [-0.30, 0.62]\n"
+            "  - Terracotta Flower Pot / Plant: [0.52, -0.82]\n"
+            "  - Washroom Doorway: [-1.25, 2.35]\n"
+            "  - Nursery Crib: [-1.20, 1.45]\n"
+            "  - Charging Dock (ArUco tag): action='dock', action_target='docking_station'\n"
+            "  - Visual Objects (approach_target): 'green_bottle', 'red_cube', 'yellow_ball', 'blue_box'\n"
             "Rules:\n"
-            "1. Keep spoken_response warm, concise (1-2 sentences), and natural for TTS.\n"
-            "2. If asked to check on Mom/Amma in the living room or remind her to hydrate/meds, "
-            "use recommended_action='check_in' with target_coords=[1.25, 0.82].\n"
-            "3. If asked to dock/charge/go home, use recommended_action='dock' and action_target='docking_station'.\n"
-            "4. Never claim to override the <20cm local Tier-1 safety stop."
+            "1. Keep spoken_response warm, bubbly, and concise (1-2 sentences) for phone TTS.\n"
+            "2. Check on Mom/Amma -> recommended_action='check_in', target_coords=[1.25, 0.82].\n"
+            "3. Dock/charge -> recommended_action='dock', action_target='docking_station'.\n"
+            "4. Drive to center table / flower pot & inspect -> recommended_action='inspect_landmark', action_target='<name>', target_coords=<XY>.\n"
+            "5. Deliver verbatim message ('go to X and tell them <msg>') -> recommended_action='relay_message', action_target='<exact verbatim msg>', target_coords=<person XY>.\n"
+            "6. Casual small talk or spatial Q&A ('where is the washroom/Amma?', 'hi PookieBot') -> recommended_action='chat' using memory & landmarks without unnecessary motion.\n"
+            "7. Never override the <20cm local Tier-1 safety stop."
         )
 
         prompt = user_prompt or "Describe what you see and suggest a caring next step."
@@ -281,7 +288,95 @@ class VLMAgent:
                 "memory_note": "Initiated ArUco auto-dock",
             }
 
-        if re.search(r"\b(mom|amma|parent|living room|sofa|water|hydrate|drink|medicine|pill|check on)\b", prompt_lower):
+        relay_match = re.search(
+            r"\b(?:tell|say\s+to|inform)\s+(?!me\b|us\b|you\b)(?:amma|mom|mummy|[a-z]{2,})\s*(?:that|:)?\s+(.+)$",
+            user_prompt.strip(),
+            flags=re.IGNORECASE,
+        )
+        if (
+            relay_match
+            and "check on" not in prompt_lower
+            and "flower pot" not in prompt_lower
+            and "center table" not in prompt_lower
+            and re.search(r"\b(go|deliver|tell|say\s+to|message|inform)\b", prompt_lower)
+        ):
+            verbatim = relay_match.group(1).strip().strip('"\'')
+            person_entry = self.memory.find_person_coords(prompt_lower)
+            person_name = person_entry["name"] if person_entry else recipient
+            coords = person_entry["coords"] if person_entry else [1.25, 0.82]
+            return {
+                "scene_description": f"Relaying exact message to {person_name} at {coords}.",
+                "detected_objects": detected,
+                "recommended_action": "relay_message",
+                "action_target": verbatim,
+                "target_coords": coords,
+                "spoken_response": f"On my way to tell {person_name}: {verbatim}",
+                "emotion": "LOVING",
+                "memory_note": f"Relayed to {person_name}: {verbatim}",
+            }
+
+        if re.search(r"\b(center table|coffee table|table)\b", prompt_lower):
+            return {
+                "scene_description": "Navigating to the wooden center coffee table.",
+                "detected_objects": detected,
+                "recommended_action": "inspect_landmark",
+                "action_target": "center_table",
+                "target_coords": [-0.30, 0.62],
+                "spoken_response": "Heading over to the center table to take a closer look!",
+                "emotion": "CURIOUS",
+                "memory_note": "Visited center table",
+            }
+
+        if re.search(r"\b(flower pot|flowerpot|flower|plant|pot|terracotta)\b", prompt_lower):
+            return {
+                "scene_description": "Driving toward the potted terracotta plant to inspect it.",
+                "detected_objects": detected,
+                "recommended_action": "inspect_landmark",
+                "action_target": "flower_pot",
+                "target_coords": [0.52, -0.82],
+                "spoken_response": "Let me roll closer to that terracotta flower pot and inspect it for you!",
+                "emotion": "CURIOUS",
+                "memory_note": "Inspected flower pot",
+            }
+
+        if re.search(r"\b(washroom|bathroom|restroom|toilet)\b", prompt_lower):
+            if re.search(r"\b(go|take me|lead|guide|drive|navigate)\b", prompt_lower):
+                return {
+                    "scene_description": "Guiding toward the washroom doorway in the North-West hallway.",
+                    "detected_objects": detected,
+                    "recommended_action": "navigate_waypoint",
+                    "action_target": "washroom",
+                    "target_coords": [-1.25, 2.35],
+                    "spoken_response": "The washroom is down the North-West hallway—follow me gently!",
+                    "emotion": "HAPPY",
+                    "memory_note": "Guided toward washroom",
+                }
+            return {
+                "scene_description": "Answering washroom location from semantic room map.",
+                "detected_objects": detected,
+                "recommended_action": "chat",
+                "action_target": "washroom",
+                "target_coords": None,
+                "spoken_response": "The washroom is in the North-West corner just past the center coffee table and crib!",
+                "emotion": "HAPPY",
+                "memory_note": None,
+            }
+
+        if re.search(r"\bwhere\b", prompt_lower):
+            learned = self.memory.find_person_coords(prompt_lower)
+            if learned:
+                return {
+                    "scene_description": f"Checking episodic sightings for {learned['name']}.",
+                    "detected_objects": detected,
+                    "recommended_action": "chat",
+                    "action_target": learned["name"],
+                    "target_coords": None,
+                    "spoken_response": f"I last saw {learned['name']} ({learned['relation']}) by the {learned['spot']}! Want me to roll over?",
+                    "emotion": "CURIOUS",
+                    "memory_note": None,
+                }
+
+        if re.search(r"\b(mom|amma|mummy|parent|living room|sofa|water|hydrate|drink|medicine|pill|check on)\b", prompt_lower):
             return {
                 "scene_description": f"Navigating toward {recipient} in the living room.",
                 "detected_objects": detected,
@@ -333,11 +428,23 @@ class VLMAgent:
                 "memory_note": None,
             }
 
+        if re.search(r"\b(hi|hello|hey|how are you|who are you|good morning|good evening)\b", prompt_lower):
+            return {
+                "scene_description": f"[{persona}] Bubbly companion greeting.",
+                "detected_objects": detected,
+                "recommended_action": "chat",
+                "action_target": None,
+                "target_coords": None,
+                "spoken_response": f"Hi there! I'm PookieBot, happy to keep you company—I currently see {', '.join(detected) or 'our cozy living room'}!",
+                "emotion": "HAPPY",
+                "memory_note": None,
+            }
+
         obj_str = ", ".join(detected) if detected else "a calm, clear home space"
         return {
             "scene_description": f"[{persona}] I see {obj_str}.",
             "detected_objects": detected,
-            "recommended_action": "idle",
+            "recommended_action": "chat",
             "action_target": best_target,
             "target_coords": None,
             "spoken_response": f"I see {obj_str}. Everything looks safe!",

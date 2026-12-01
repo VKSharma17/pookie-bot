@@ -170,3 +170,28 @@ All test suites and video recorders pass with 100% success:
     * Step 10: Calibrated `90°` turn measured `87.9°`.
     * Step 11: Multimodal VLM + memory check-in fell back cleanly from `gemini-3.6-flash` (`504 DEADLINE_EXCEEDED`) to `gemini-3.1-flash-lite` (`13,295 ms`, `check_in` plan).
 * **Open Decisions Before Final Gate-1 Push:** Brand confirmation (`KinBot` vs clean non-colliding alternative), live spatial landmark/relay/remote-teleop delta scope for the 1–2 hour backup sprint, and GitHub Pages (`docs/index.html`) deployment.
+
+### Checkpoint `v0.3-submission-ready` — `2026-12-01 12:56 IST` (Dec 1 Proof-of-Motion Freeze)
+* **Frozen Brand & Site (`PookieBot`):**
+  * Finalized brand cleanly back to **PookieBot** (checked via web search: no commercial robotics hardware startup collision; distinct from Silverlit pocket toy `PokiBot`), built independently in Bengaluru by **Vinay Krishna Sharma** (`vinaykrishnasharma@gmail.com`).
+  * Added GitHub Pages landing site `docs/index.html` and updated `README.md` with unified architecture & Mobile App quickstart.
+* **Embodied Companion & Mobile Web App (`a, b, c, d` Sprint):**
+  * Added `center_table` (`[-0.30, 0.62]`), `flower_pot` (`[0.52, -0.82]`), and `washroom` (`[-1.25, 2.35]`) landmarks into `simulation/models/kinbot_home.xml`, `core/memory.py`, `core/vlm_agent.py`, `web/face.html`, and `web/stage.html`.
+  * Implemented post-arrival landmark inspection (`inspect_landmark` captures a fresh close-up frame upon arrival), exact verbatim message relay (`relay_message`), live on-the-fly family/pet teaching (`add_family_member`), instant `"Thinking & looking"` acknowledgments, and obstacle-guarded motion-emotion wiggles (`_emotive_wiggle()`).
+  * Created thumb-first Mobile Companion Web App `web/remote.html` over LAN Wi-Fi (`live POV/3D stream`, `teleop D-Pad`, `Caregiver Live Voice Broadcast` playing aloud on mounted robot phone speaker, `2D Room Map`, and `Teach & Relay` panel).
+  * Installed Android SDK Platform-Tools (`v37.0.3` via `winget`) and added best-effort USB `adb reverse` forwarding (`tcp:8080` & `tcp:8765`) inside `run_pookiebot.py`.
+* **Verified Test & Media Output (`2026-12-01 12:56 IST`):**
+  * `.\.venv\Scripts\python.exe run_pookiebot.py --test` passed **12 / 12 checks** (`gemini-3.6-flash` live check-in in `3448 ms`; `0.1 ms` voice `STOP` preemption; `20.0 cm` obstacle E-STOP; `21.8 cm` ArUco dock; Step 12 family teaching, relay regex & guarded teleop).
+  * `.\.venv\Scripts\python.exe simulation\record_pitch_video.py` rendered **1434 frames (`47.8s @ 30fps`)** to `pookiebot_pitch_60s.mp4`.
+
+### Checkpoint `v0.3-submission-ready` — `2026-12-01 12:57 IST` (Frozen PookieBot Release + Mobile Web App + Site)
+* **Frozen Positioning & Brand:** Confirmed **`PookieBot`** (avoiding open-source `KinBot` agent & Sandia PyPI collisions; closest commercial toy is differently spelled `PokiBot`). Independently built by Vinay Krishna Sharma (`vinaykrishnasharma@gmail.com`) in Bengaluru.
+* **Implemented & Verified Upgrades:**
+  * `simulation/models/kinbot_home.xml` & `core/memory.py`: Added **Center Coffee Table** (`[-0.30, 0.62]`), **Terracotta Flower Pot** (`[0.52, -0.82]`), and **Washroom Doorway** (`[-1.25, 2.35]`), plus persistent `family_members`, `episodic_sightings`, and `add_family_member()` on-the-fly teaching.
+  * `core/vlm_agent.py` & `core/agent_brain.py`: Added `inspect_landmark` (post-arrival camera re-inspection), `relay_message` (verbatim delivery with `LOVING` eyes & wiggle), `chat` spatial Q&A, instant VLM `thinking` feedback, `caregiver_speak()`, guarded `teleop_drive()`, and safe `_emotive_wiggle()`.
+  * `web/remote.html`, `web/stage.html`, `web/face.html`, `core/face_bridge.py`: Shipped mobile-first **PookieBot Mobile Companion Web App** (`remote.html` over LAN Wi-Fi) with live POV/3D video streaming, hold-to-drive Teleop D-Pad, 2D finger-drawn Mini-Map, live family teaching, verbatim message builder, and remote caregiver voice playback + Android Chrome first-tap audio unlock (`face.html`).
+  * `run_pookiebot.py`: Added best-effort automatic USB `adb reverse` (`Google.PlatformTools v37.0.3`) alongside LAN URLs.
+  * `docs/index.html` & `README.md`: Created responsive GitHub Pages landing site and updated repo docs cleanly for **PookieBot**.
+* **Verified Test & Media Output (`2026-12-01 12:56 IST`):**
+  * `.\.venv\Scripts\python.exe run_pookiebot.py --test`: **12 / 12 tests passed** (`gemini-3.6-flash` live VLM in `3448 ms`, `0.1 ms` preemptive STOP, `20.0 cm` dynamic E-STOP, `21.8 cm` ArUco dock, `87.9 deg` turn, family teaching, relay parsing, landmark coords, and teleop guards).
+  * `.\.venv\Scripts\python.exe simulation\record_pitch_video.py`: Recorded `1434` frames (`47.8s @ 30fps`) -> `pookiebot_pitch_60s.mp4` (`gitignored`).

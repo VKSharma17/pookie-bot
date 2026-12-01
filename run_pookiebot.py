@@ -1,21 +1,23 @@
 """
-KinBot / PookieBot Master Unified Application
-============================================
+PookieBot Master Unified Application
+====================================
 Launches the complete Physical AI ecosystem:
   1. HAL Motor & Sensor Bridge (Simulated MuJoCo or Real OpenBot Serial)
-  2. Face & Stage WebSocket + HTTP Server (Phone face.html + Stage stage.html)
+  2. Face, Stage & Mobile App WebSocket/HTTP Server
   3. Thread-safe Vision Pipeline (Offscreen MuJoCo camera or live camera stream)
-  4. Embodied Agent Brain (Gemini 4 VLM + Memory + Pure Pursuit + IBVS + <20cm E-STOP)
+  4. Embodied Agent Brain (Gemini VLM + Persistent Memory + Landmarks + Relays + <20cm E-STOP)
 
-Controls:
-  • Web Face (Phone): http://localhost:8080/face.html (via adb reverse) or LAN IP
-  • Stage Dashboard:  http://localhost:8080/stage.html
-  • 3D Viewer: [W][A][S][D] Drive, [Space] Stop, [O] Drop Obstacle, [C] Clear, [1..4] Skills
-  • Terminal: Type commands like 'check on mom', 'go back to dock', 'stop', 'circle'
+URLs (printed live with your LAN IP on startup):
+  * Phone Face (Mounted Robot Head): http://localhost:8080/face.html (over USB adb) or http://<LAN_IP>:8080/face.html
+  * Mobile Web App (Caregiver/User): http://<LAN_IP>:8080/remote.html (Phone 2 / Any mobile browser)
+  * Desktop Stage Dashboard:         http://localhost:8080/stage.html
 """
 
 import os
 import sys
+import glob
+import shutil
+import subprocess
 import time
 import base64
 import argparse
@@ -215,29 +217,72 @@ def run_automated_test():
         mujoco.mj_forward(model, data)
         vlm_plan = brain.vlm.analyze_and_plan(
             vision.capture_frame(),
-            "KinBot, go check on Mom in the living room and remind her to drink water",
+            "PookieBot, go check on Mom in the living room and remind her to drink water",
             pose=bridge.get_pose(),
             sonar_m=bridge.get_sonar_distance(),
         )
         print(f"  -> VLM ({vlm_plan.get('model_used')}, {vlm_plan.get('latency_ms')} ms): {vlm_plan.get('recommended_action')} | {vlm_plan.get('spoken_response')}")
-        assert vlm_plan.get("recommended_action") in ("check_in", "navigate_waypoint", "approach_target")
+        assert vlm_plan.get("recommended_action") in ("check_in", "navigate_waypoint", "approach_target", "inspect_landmark")
+
+        print("\n[Step 12] Testing On-the-Fly Family Teaching, Caregiver Speak & Verbatim Offline Fallback Relay...")
+        snap = brain.teach_memory({"kind": "family", "name": "Dadi", "relation": "Grandmother", "spot": "Center Table", "note": "Likes evening tea"})
+        assert any(m.get("name") == "Dadi" for m in snap.get("family_members", [])), "Failed to persist new family member"
+        fb_relay = brain.vlm._local_perception_fallback(
+            vision.capture_frame(),
+            "Go to Amma and tell her Dinner is ready on the table",
+        )
+        assert fb_relay.get("recommended_action") == "relay_message" and "Dinner is ready" in str(fb_relay.get("action_target"))
+        fb_pot = brain.vlm._local_perception_fallback(
+            vision.capture_frame(),
+            "Do you see that flower pot? Drive there and tell me what it is",
+        )
+        assert fb_pot.get("recommended_action") == "inspect_landmark" and fb_pot.get("target_coords") == [0.52, -0.82]
+        assert "Teleop forward" in brain.teleop_drive("forward")
+        assert "Stopped" in brain.teleop_drive("stop")
+        print("  -> Family teaching, relay parsing, landmark coords & guarded teleop verified cleanly!")
     finally:
         vision.close()
         face_server.stop()
 
     print("\n==================================================================")
-    print("  🎉 ALL 11 KINBOT / POOKIEBOT TESTS PASSED WITH 100% SUCCESS!     ")
+    print("  🎉 ALL 12 POOKIEBOT TESTS PASSED WITH 100% SUCCESS!             ")
     print("==================================================================")
     return True
 
 
+def _try_adb_reverse(http_port: int, ws_port: int):
+    """Best-effort setup of USB adb port forwarding so phone Chrome has trusted localhost Mic/TTS."""
+    adb_exe = shutil.which("adb")
+    if not adb_exe:
+        candidates = glob.glob(
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Packages", "Google.PlatformTools*", "platform-tools", "adb.exe")
+        )
+        if candidates:
+            adb_exe = candidates[0]
+    if not adb_exe:
+        return "adb not found on PATH"
+    try:
+        devs = subprocess.run([adb_exe, "devices"], capture_output=True, text=True, timeout=2.0)
+        lines = [ln.strip() for ln in devs.stdout.splitlines()[1:] if ln.strip()]
+        ready_devs = [ln for ln in lines if ln.endswith("device")]
+        if not ready_devs:
+            if any("unauthorized" in ln for ln in lines):
+                return "Phone plugged in — tap 'Allow USB Debugging' on your phone screen!"
+            return "No USB-debugging Android device plugged in (LAN Wi-Fi still works fine)"
+        subprocess.run([adb_exe, "reverse", f"tcp:{http_port}", f"tcp:{http_port}"], capture_output=True, timeout=2.0)
+        subprocess.run([adb_exe, "reverse", f"tcp:{ws_port}", f"tcp:{ws_port}"], capture_output=True, timeout=2.0)
+        return f"AUTO-LINKED USB PHONE -> open http://localhost:{http_port}/face.html on Android Chrome!"
+    except Exception as e:
+        return f"adb skipped ({e})"
+
+
 def run_interactive_app(args):
-    """Runs interactive KinBot master application with Phone Face + Stage Dashboard."""
+    """Runs interactive PookieBot master application with Mobile Web App, Phone Face & Stage Dashboard."""
     import cv2
 
     load_local_env()
     print("==================================================================")
-    print("            KinBot Robotics • Living Physical AI Stage            ")
+    print("              PookieBot • Living Physical AI Companion            ")
     print("==================================================================")
 
     face_server = FaceBridgeServer(port=args.ws_port)
@@ -253,7 +298,7 @@ def run_interactive_app(args):
             model_path, with_gui=args.gui, face_server=face_server, persona=args.persona
         )
     else:
-        print(f"[KinBot] Connecting to physical hardware on {args.port}...")
+        print(f"[PookieBot] Connecting to physical hardware on {args.port}...")
         bridge = get_robot_bridge(mode="real", port=args.port)
         vision = get_vision(mode="real", source=0)
         brain = PookieBrain(bridge=bridge, face=face_server, vision=vision)
@@ -266,15 +311,21 @@ def run_interactive_app(args):
         "drop obstacle" if act == "drop_obstacle" else "clear obstacle"
     )
     face_server.on_persona_callback = brain.switch_persona
+    face_server.on_teleop_callback = brain.teleop_drive
+    face_server.on_caregiver_speak_callback = brain.caregiver_speak
+    face_server.on_teach_memory_callback = brain.teach_memory
+    face_server.on_state_request_callback = brain.memory.get_state_snapshot
+
+    adb_status = _try_adb_reverse(args.http_port, args.ws_port)
 
     print("\n[Live URLs Ready]")
-    print(f"  Stage Projector Dashboard : http://localhost:{args.http_port}/stage.html")
-    print(f"  Phone Face (Wi-Fi LAN)    : http://{lan_ip}:{args.http_port}/face.html")
-    print(f"  Phone Face (USB Mic Best) : adb reverse tcp:{args.http_port} tcp:{args.http_port} && adb reverse tcp:{args.ws_port} tcp:{args.ws_port}")
-    print(f"                              then open http://localhost:{args.http_port}/face.html on Android Chrome")
+    print(f"  Desktop Stage Projector    : http://localhost:{args.http_port}/stage.html")
+    print(f"  Mobile App (User/Caregiver): http://{lan_ip}:{args.http_port}/remote.html  <-- Open on YOUR phone!")
+    print(f"  Robot Phone Face (Wi-Fi)   : http://{lan_ip}:{args.http_port}/face.html")
+    print(f"  Robot Phone Mic/Face (USB) : {adb_status}")
     print("\n[Shortcuts]")
     print("  3D Viewer : [W][A][S][D] Drive | [Space] STOP | [O] Drop Obstacle | [C] Clear | [1] Check Amma | [2] Dock")
-    print("  Terminal  : Type 'check on mom', 'go back to dock', 'stop', 'circle', 'elder', 'nursery', 'quit'")
+    print("  Terminal  : Type 'go to center table', 'go to flower pot', 'go to Amma and tell her Tea is ready', 'quit'")
     print("==================================================================\n")
 
     if args.gui:
@@ -289,9 +340,13 @@ def run_interactive_app(args):
         while not stop_event.is_set():
             try:
                 face_server.broadcast_telemetry(bridge.get_telemetry())
-                if tick % 2 == 0 and args.mode == "sim" and face_server.has_stage_clients():
-                    ov = vision.capture_frame(camera_name=overview_cam)
-                    eye = vision.capture_frame(camera_name="robot_eye_camera")
+                if tick % 2 == 0 and face_server.has_stage_clients():
+                    if args.mode == "sim":
+                        ov = vision.capture_frame(camera_name=overview_cam)
+                        eye = vision.capture_frame(camera_name="robot_eye_camera")
+                    else:
+                        eye = vision.capture_frame()
+                        ov = eye
                     _, ov_buf = cv2.imencode(".jpg", cv2.cvtColor(ov, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 72])
                     _, eye_buf = cv2.imencode(".jpg", cv2.cvtColor(eye, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 72])
                     face_server.broadcast_frames(

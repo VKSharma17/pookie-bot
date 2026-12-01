@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PookieBot Mobile Companion App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #070b14;
+      --card: #111827;
+      --border: rgba(148, 163, 184, 0.18);
+      --accent: #38bdf8;
+      --warm: #f472b6;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.02em; }
+    .brand span { color: var(--accent); }
+    .pills { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .pill.safe { background: rgba(74, 222, 128, 0.16); color: var(--ok); border-color: rgba(74, 222, 128, 0.45); }
+    .pill.estop { background: var(--danger); color: #fff; border-color: #fca5a5; animation: pulse 0.8s infinite; }
+
+    .cam-wrap {
+      position: relative;
+      height: 29dvh;
+      min-height: 165px;
+      background: #02040a;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #cam-img { width: 100%; height: 100%; object-fit: contain; }
+    .cam-overlay {
+      position: absolute; top: 8px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .cam-overlay button { pointer-events: auto; }
+    .cam-tag {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 8px;
+      background: rgba(2, 6, 23, 0.78); border: 1px solid var(--border); color: var(--text);
+    }
+    .tel-bar {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 5px 10px; background: rgba(2, 6, 23, 0.82);
+      font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--muted);
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .tab-pane.active { display: flex; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-h { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    input, select {
+      width: 100%;
+      background: #020617;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #020617; border-color: var(--accent); font-weight: 700; }
+    .btn-warm { background: rgba(244, 114, 182, 0.2); border-color: rgba(244, 114, 182, 0.5); color: #fbcfe8; }
+    .btn-warn { background: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+    .btn-stop { background: var(--danger); border-color: #fca5a5; color: #fff; font-weight: 800; }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 280px;
+      margin: 6px auto;
+      width: 100%;
+    }
+    .dpad .btn { height: 64px; font-size: 18px; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none; }
+
+    .speech-bubble {
+      background: #091020; border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 12px; padding: 10px 12px;
+      font-size: 13px; line-height: 1.45;
+    }
+    #map-canvas {
+      background: #090d1a; border: 1px solid var(--border); border-radius: 12px;
+      margin: 0 auto; touch-action: none; cursor: crosshair;
+    }
+
+    .list-item {
+      background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.4;
+    }
+
+    nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: rgba(15, 23, 42, 0.98);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      padding: 10px 4px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .nav-btn.active { color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .nav-btn span.ico { font-size: 17px; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.72; } 100% { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🧸 PookieBot <span>App</span></div>
+    <div class="pills">
+      <span class="pill" id="persona-pill">ELDER CARE</span>
+      <span class="pill safe" id="hal-pill">SAFE</span>
+      <span class="pill" id="conn-pill">SYNC...</span>
+    </div>
+  </header>
+
+  <section class="cam-wrap">
+    <img id="cam-img" alt="Waiting for robot camera stream..." />
+    <div class="cam-overlay">
+      <span class="cam-tag" id="cam-label">POV CAMERA</span>
+      <button class="btn" style="padding:4px 10px;font-size:11px;background:rgba(2,6,23,0.85)" onclick="toggleCamView()">🔄 Switch View</button>
+    </div>
+    <div class="tel-bar">
+      <span id="tel-pkt">TX: c0,0 | RX: sCLEAR</span>
+      <span id="tel-skill">IDLE</span>
+    </div>
+  </section>
+
+  <main>
+    <!-- TAB 1: CHAT & CARE -->
+    <section id="tab-chat" class="tab-pane active">
+      <div class="speech-bubble" id="reply-box">
+        Tap a quick action below, type a question, or speak to PookieBot!
+      </div>
+
+      <div class="card">
+        <div class="card-h">Ask or Command PookieBot</div>
+        <div class="row">
+          <button class="btn btn-warn" id="mic-btn" onclick="toggleMic()" title="Works over USB adb localhost or HTTPS">🎙️</button>
+          <input id="cmd-input" type="text" placeholder="e.g. Do you see that flower pot? Drive there..." onkeydown="if(event.key==='Enter') sendCmdInput()" />
+          <button class="btn btn-primary" onclick="sendCmdInput()">Go</button>
+        </div>
+        <div class="wrap">
+          <button class="btn" onclick="sendCmd('PookieBot, go check on Amma and remind her to drink water')">💊 Check Amma</button>
+          <button class="btn" onclick="sendCmd('Do you see that flower pot? Drive there and tell me what it is')">🪴 Inspect Flower Pot</button>
+          <button class="btn" onclick="sendCmd('Go to the center table')">☕ Center Table</button>
+          <button class="btn" onclick="sendCmd('Where is the washroom?')">🚿 Washroom Info</button>
+          <button class="btn" onclick="sendCmd('go back to dock')">⚡ Auto-Dock</button>
+          <button class="btn" onclick="sendCmd('Hi PookieBot, how are you?')">👋 Say Hi</button>
+          <button class="btn btn-warn" onclick="sendMsg({type:'drop_obstacle'})">🚧 Obstacle</button>
+          <button class="btn" onclick="sendMsg({type:'clear_obstacle'})">🔄 Clear</button>
+          <button class="btn btn-stop" onclick="sendCmd('stop')">🛑 STOP</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h" style="color:var(--warm)">Remote Caregiver Voice (Office → Home Speaker)</div>
+        <div class="row">
+          <input id="caregiver-input" type="text" placeholder="Speak live out of PookieBot's phone at home..." onkeydown="if(event.key==='Enter') sendCaregiverSpeak()" />
+          <button class="btn btn-warm" onclick="sendCaregiverSpeak()">🔊 Speak</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TELEOP DRIVE -->
+    <section id="tab-drive" class="tab-pane">
+      <div class="card" style="align-items:center">
+        <div class="card-h" style="width:100%">Manual Remote Teleop (Safety HAL Active)</div>
+        <div class="dpad">
+          <div></div>
+          <button class="btn btn-primary" onpointerdown="teleop('forward')" onpointerup="teleop('stop')" onpointercancel="teleop('stop')" onpointerleave="teleop('stop')">▲</button>
+          <div></div>
+          <button class="btn" onpointerdown="teleop('left')" onpointerup="teleop('stop')" onpointercancel="teleop('stop')" onpointerleave="teleop('stop')">◀</button>
+          <button class="btn btn-stop" onclick="teleop('stop')">STOP</button>
+          <button class="btn" onpointerdown="teleop('right')" onpointerup="teleop('stop')" onpointercancel="teleop('stop')" onpointerleave="teleop('stop')">▶</button>
+          <div></div>
+          <button class="btn" onpointerdown="teleop('backward')" onpointerup="teleop('stop')" onpointercancel="teleop('stop')" onpointerleave="teleop('stop')">▼</button>
+          <div></div>
+        </div>
+        <div style="font-size:12px;color:var(--muted)" id="sonar-readout">Forward clearance: checking... (halts automatically &lt;20 cm)</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ROOM MAP -->
+    <section id="tab-map" class="tab-pane">
+      <div class="card" style="align-items:center">
+        <div class="row" style="width:100%;justify-content:space-between">
+          <div class="card-h">2D Home Map (Draw Finger Path)</div>
+          <div class="row">
+            <button class="btn btn-primary" style="padding:5px 10px;font-size:12px" onclick="sendDrawnPath()">🚀 Go</button>
+            <button class="btn" style="padding:5px 10px;font-size:12px" onclick="clearDrawnPath()">🧹</button>
+          </div>
+        </div>
+        <canvas id="map-canvas" width="290" height="250"></canvas>
+      </div>
+    </section>
+
+    <!-- TAB 4: MEMORY & MODES -->
+    <section id="tab-memory" class="tab-pane">
+      <div class="card">
+        <div class="card-h">Life-Stage Companion Mode</div>
+        <div class="wrap">
+          <button class="btn" onclick="setPersona('ELDER_CARE')">👵 Elder Care</button>
+          <button class="btn" onclick="setPersona('NURSERY')">🧸 Kids &amp; Tutor</button>
+          <button class="btn" onclick="setPersona('ADULT_FOCUS')">💼 Desk Focus</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h" style="color:var(--warm)">Exact Verbatim Message Relay</div>
+        <div class="row">
+          <input id="relay-who" type="text" placeholder="Who? (e.g. Amma)" style="max-width:120px" value="Amma" />
+          <input id="relay-msg" type="text" placeholder="Exact words (e.g. Dinner is ready!)" />
+        </div>
+        <button class="btn btn-warm" onclick="sendVerbatimRelay()">🚶 Go &amp; Deliver Exact Message</button>
+      </div>
+
+      <div class="card">
+        <div class="card-h">Teach PookieBot On The Fly</div>
+        <div class="row">
+          <input id="mem-name" type="text" placeholder="Name (e.g. Leo / Dadi)" />
+          <input id="mem-rel" type="text" placeholder="Role (Pet / Aunt)" />
+        </div>
+        <div class="row">
+          <select id="mem-spot">
+            <option value="Living Room Sofa">Living Room Sofa</option>
+            <option value="Center Coffee Table">Center Coffee Table</option>
+            <option value="Flower Pot">Flower Pot Corner</option>
+            <option value="Nursery Crib">Nursery Crib</option>
+          </select>
+          <input id="mem-note" type="text" placeholder="Note / favorite thing" />
+        </div>
+        <button class="btn btn-primary" onclick="teachPerson()">➕ Save to Memory</button>
+        <div id="memory-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('chat', this)"><span class="ico">💬</span>Talk &amp; Care</button>
+    <button class="nav-btn" onclick="switchTab('drive', this)"><span class="ico">🕹️</span>Teleop</button>
+    <button class="nav-btn" onclick="switchTab('map', this)"><span class="ico">🗺️</span>Room Map</button>
+    <button class="nav-btn" onclick="switchTab('memory', this)"><span class="ico">🧠</span>Teach/Mode</button>
+  </nav>
+
+  <script>
+    let ws = null;
+    let camMode = 'eye';
+    let lastEye = '', lastOverview = '';
+    let robotPose = [0, 0, 0];
+    let drawnWaypoints = [];
+    let isDrawing = false;
+
+    const camImg = document.getElementById('cam-img');
+    const camLabel = document.getElementById('cam-label');
+    const connPill = document.getElementById('conn-pill');
+    const halPill = document.getElementById('hal-pill');
+    const personaPill = document.getElementById('persona-pill');
+    const telPkt = document.getElementById('tel-pkt');
+    const telSkill = document.getElementById('tel-skill');
+    const sonarReadout = document.getElementById('sonar-readout');
+    const replyBox = document.getElementById('reply-box');
+    const memoryList = document.getElementById('memory-list');
+
+    function connectWS() {
+      const host = window.location.hostname || 'localhost';
+      ws = new WebSocket(`ws://${host}:8765`);
+      ws.onopen = () => {
+        connPill.innerText = 'ONLINE';
+        connPill.style.color = '#4ade80';
+        ws.send(JSON.stringify({ type: 'client_role', role: 'remote' }));
+        ws.send(JSON.stringify({ type: 'get_state' }));
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'frames') {
+            if (msg.eye) lastEye = 'data:image/jpeg;base64,' + msg.eye;
+            if (msg.overview) lastOverview = 'data:image/jpeg;base64,' + msg.overview;
+            camImg.src = (camMode === 'eye' ? (lastEye || lastOverview) : (lastOverview || lastEye));
+          } else if (msg.type === 'telemetry' && msg.telemetry) {
+            const t = msg.telemetry;
+            const hal = t.hal_state || 'SAFE';
+            halPill.innerText = hal;
+            halPill.className = 'pill ' + (hal === 'SAFE' ? 'safe' : 'estop');
+            telPkt.innerText = `TX: ${t.tx_packet || 'c0,0'} | RX: ${t.rx_packet || 'sCLEAR'}`;
+            telSkill.innerText = `${t.active_skill || 'IDLE'}${t.vlm_latency_ms ? ' (' + t.vlm_latency_ms + 'ms)' : ''}`;
+            if (typeof t.sonar_cm === 'number') {
+              sonarReadout.innerText = `Forward sonar: ${t.sonar_cm.toFixed(1)} cm (${hal})`;
+            }
+            if (t.pose) {
+              robotPose = t.pose;
+              drawMap();
+            }
+          } else if (msg.type === 'thought' && msg.thought) {
+            const th = msg.thought;
+            if (th.persona_display) personaPill.innerText = th.persona_display.toUpperCase();
+            if (th.spoken_response) {
+              replyBox.innerHTML = `<strong>🤖 PookieBot:</strong> ${th.spoken_response}` +
+                (th.scene_description ? `<div style="margin-top:4px;font-size:11px;color:#94a3b8">${th.scene_description}</div>` : '');
+            }
+            if (th.state_snapshot) renderSnapshot(th.state_snapshot);
+          } else if (msg.type === 'response' && msg.text) {
+            replyBox.innerHTML = `<strong>🤖 PookieBot:</strong> ${msg.text}`;
+          }
+        } catch (e) {}
+      };
+      ws.onclose = () => {
+        connPill.innerText = 'RETRY';
+        connPill.style.color = '#f87171';
+        setTimeout(connectWS, 2000);
+      };
+    }
+    connectWS();
+
+    function sendMsg(obj) {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    }
+    function sendCmd(cmd) {
+      replyBox.innerHTML = `<span style="color:#94a3b8">Sending "${cmd}"...</span>`;
+      sendMsg({ type: 'robot_command', cmd });
+    }
+    function sendCmdInput() {
+      const el = document.getElementById('cmd-input');
+      const txt = el.value.trim();
+      if (!txt) return;
+      el.value = '';
+      sendCmd(txt);
+    }
+    function sendCaregiverSpeak() {
+      const el = document.getElementById('caregiver-input');
+      const txt = el.value.trim();
+      if (!txt) return;
+      el.value = '';
+      sendMsg({ type: 'caregiver_speak', text: txt });
+      replyBox.innerHTML = `<strong>🔊 Caregiver Broadcast:</strong> "${txt}"`;
+    }
+    function teleop(dir) { sendMsg({ type: 'teleop', dir }); }
+    function setPersona(p) { sendMsg({ type: 'set_persona', persona: p }); }
+
+    function sendVerbatimRelay() {
+      const who = document.getElementById('relay-who').value.trim() || 'Amma';
+      const msg = document.getElementById('relay-msg').value.trim();
+      if (!msg) return;
+      document.getElementById('relay-msg').value = '';
+      sendCmd(`Go to ${who} and tell her ${msg}`);
+      switchTab('chat', document.querySelectorAll('.nav-btn')[0]);
+    }
+
+    function teachPerson() {
+      const name = document.getElementById('mem-name').value.trim();
+      if (!name) return;
+      const relation = document.getElementById('mem-rel').value.trim() || 'Family';
+      const spot = document.getElementById('mem-spot').value;
+      const note = document.getElementById('mem-note').value.trim();
+      sendMsg({ type: 'teach_memory', kind: 'family', name, relation, spot, note });
+      document.getElementById('mem-name').value = '';
+      document.getElementById('mem-note').value = '';
+    }
+
+    function renderSnapshot(snap) {
+      if (!snap || !snap.family_members) return;
+      memoryList.innerHTML = snap.family_members.map(m =>
+        `<div class="list-item"><strong>${m.name}</strong> (${m.relation}) &bull; <em>${m.spot}</em><div style="color:#94a3b8">${m.note || ''}</div></div>`
+      ).join('');
+    }
+
+    function toggleCamView() {
+      camMode = (camMode === 'eye' ? 'overview' : 'eye');
+      camLabel.innerText = (camMode === 'eye' ? 'POV CAMERA' : '3D ROOM VIEW');
+      camImg.src = (camMode === 'eye' ? (lastEye || lastOverview) : (lastOverview || lastEye));
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (id === 'map') drawMap();
+    }
+
+    // Optional Browser Mic (requires localhost/HTTPS on Android Chrome)
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null, listening = false;
+    const micBtn = document.getElementById('mic-btn');
+    if (SpeechRec) {
+      rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.onstart = () => { listening = true; micBtn.innerText = '🛑'; };
+      rec.onresult = (ev) => sendCmd(ev.results[0][0].transcript);
+      rec.onerror = () => { replyBox.innerText = 'Mic blocked on HTTP LAN — type below or connect USB adb localhost.'; };
+      rec.onend = () => { listening = false; micBtn.innerText = '🎙️'; };
+    } else {
+      micBtn.style.display = 'none';
+    }
+    function toggleMic() { if (rec) listening ? rec.stop() : rec.start(); }
+
+    // 2D Mini-Map
+    const mapCanvas = document.getElementById('map-canvas');
+    const ctx = mapCanvas.getContext('2d');
+    const PPM = 42.0, OX = 145, OY = 135;
+    function w2c(x, y) { return { x: OX - y * PPM, y: OY - x * PPM }; }
+    function c2w(px, py) { return [Math.round(((OY - py) / PPM) * 100) / 100, Math.round(((OX - px) / PPM) * 100) / 100]; }
+    function clearDrawnPath() { drawnWaypoints = []; drawMap(); }
+    function sendDrawnPath() { if (drawnWaypoints.length >= 2) sendMsg({ type: 'follow_path', waypoints: drawnWaypoints }); }
+
+    mapCanvas.addEventListener('pointerdown', (e) => {
+      isDrawing = true;
+      const r = mapCanvas.getBoundingClientRect();
+      drawnWaypoints = [c2w(e.clientX - r.left, e.clientY - r.top)];
+      drawMap();
+    });
+    mapCanvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const r = mapCanvas.getBoundingClientRect();
+      const pt = c2w(e.clientX - r.left, e.clientY - r.top);
+      const last = drawnWaypoints[drawnWaypoints.length - 1];
+      if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 0.10) { drawnWaypoints.push(pt); drawMap(); }
+    });
+    window.addEventListener('pointerup', () => { isDrawing = false; });
+
+    function drawMap() {
+      ctx.clearRect(0, 0, 290, 250);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      for (let m = -3; m <= 3; m += 0.5) {
+        const p1 = w2c(m, 0), p2 = w2c(0, m);
+        ctx.beginPath(); ctx.moveTo(0, p1.y); ctx.lineTo(290, p1.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p2.x, 0); ctx.lineTo(p2.x, 250); ctx.stroke();
+      }
+      const lms = [
+        { name: 'Sofa/Amma', x: 1.35, y: 1.45, color: '#38bdf8' },
+        { name: 'Center Table', x: -0.30, y: 1.05, color: '#d97706' },
+        { name: 'Flower Pot', x: 0.52, y: -1.25, color: '#10b981' },
+        { name: 'Washroom', x: -1.40, y: 2.65, color: '#06b6d4' },
+        { name: 'Crib', x: -1.75, y: 2.0, color: '#cbd5e1' },
+        { name: 'Dock', x: 2.20, y: 0.0, color: '#f8fafc' },
+      ];
+      for (const l of lms) {
+        const c = w2c(l.x, l.y);
+        ctx.fillStyle = l.color;
+        ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.78)';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(l.name, c.x - 16, c.y - 8);
+      }
+      if (drawnWaypoints.length > 1) {
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        drawnWaypoints.forEach((p, i) => { const c = w2c(p[0], p[1]); i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y); });
+        ctx.stroke();
+      }
+      const b = w2c(robotPose[0], robotPose[1]);
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - Math.sin(robotPose[2]) * 12, b.y - Math.cos(robotPose[2]) * 12); ctx.stroke();
+    }
+    drawMap();
+  </script>
+</body>
+</html>

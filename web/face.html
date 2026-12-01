@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>KinBot Expressive Face & Companion Controller</title>
+  <title>PookieBot Expressive Face &amp; Companion</title>
   <style>
     * {
       margin: 0;
@@ -226,7 +226,7 @@
 
   <div id="top-hud">
     <div id="status-pill">
-      KinBot &bull; <span id="conn-status">CONNECTING...</span> &bull;
+      PookieBot &bull; <span id="conn-status">CONNECTING...</span> &bull;
       <span id="persona-label">ELDER CARE (AMMA)</span> &bull;
       Mood: <span id="emotion-label">HAPPY</span>
     </div>
@@ -257,7 +257,7 @@
     <button class="btn" onclick="sendTypedCommand()">Send</button>
     <button class="btn btn-action" onclick="toggleMiniMap()">🗺️ Map</button>
     <button class="btn btn-action" onclick="cyclePersona()">👤 Mode</button>
-    <button class="btn btn-action" onclick="sendRobotCommand('KinBot, go check on Mom in the living room and remind her to drink water')">💊 Check Amma</button>
+    <button class="btn btn-action" onclick="sendRobotCommand('PookieBot, go check on Mom in the living room and remind her to drink water')">💊 Check Amma</button>
     <button class="btn" style="color:#38bdf8" onclick="sendRobotCommand('go back to dock')">⚡ Dock</button>
     <button class="btn" style="color:#fbbf24" onclick="sendObstacle('drop_obstacle')">🚧 Obstacle</button>
     <button class="btn btn-stop" onclick="sendRobotCommand('stop')">🛑 STOP</button>
@@ -497,6 +497,21 @@
         window.speechSynthesis.speak(utter);
       }
     }
+
+    let audioUnlocked = false;
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      playChirpSound('happy');
+      if ('speechSynthesis' in window) {
+        try {
+          const u = new SpeechSynthesisUtterance('');
+          u.volume = 0;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
 
     function lerp(start, end, factor) {
       return start + (end - start) * factor;
@@ -806,10 +821,11 @@
 
       const landmarks = [
         { name: "Sofa/Amma", x: 1.35, y: 1.45, color: "#38bdf8", w: 26, h: 36 },
-        { name: "Water 💧", x: 0.80, y: 0.85, color: "#22c55e", radius: 6 },
-        { name: "Meds 💊", x: 1.55, y: 0.58, color: "#ef4444", w: 10, h: 10 },
-        { name: "Ball 🟡", x: 1.05, y: -0.85, color: "#eab308", radius: 6 },
-        { name: "Ottoman", x: -0.75, y: -1.10, color: "#3b82f6", w: 14, h: 12 },
+        { name: "Center Table", x: -0.30, y: 1.05, color: "#d97706", w: 18, h: 12 },
+        { name: "Flower Pot", x: 0.52, y: -1.25, color: "#10b981", radius: 7 },
+        { name: "Washroom", x: -1.40, y: 2.80, color: "#06b6d4", w: 22, h: 8 },
+        { name: "Water 💧", x: 0.80, y: 0.85, color: "#22c55e", radius: 5 },
+        { name: "Meds 💊", x: 1.55, y: 0.58, color: "#ef4444", w: 9, h: 9 },
         { name: "Crib 🛏️", x: -1.75, y: 2.0, color: "#cbd5e1", w: 24, h: 34 },
         { name: "Dock ⚡", x: 2.20, y: 0.0, color: "#f8fafc", w: 10, h: 20 }
       ];

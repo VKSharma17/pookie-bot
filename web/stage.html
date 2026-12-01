@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KinBot Proof-of-Motion Stage Dashboard</title>
+  <title>PookieBot Proof-of-Motion Stage Dashboard</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -224,8 +224,9 @@
 </head>
 <body>
   <header>
-    <div class="brand">KinBot <span>Robotics</span> &bull; MuJoCo 4.0 Digital Twin &amp; OpenBot HAL Stage</div>
+    <div class="brand">PookieBot <span>Robotics</span> &bull; MuJoCo 4.0 Digital Twin &amp; OpenBot HAL Stage</div>
     <div style="display:flex;gap:8px;align-items:center">
+      <a href="/remote.html" target="_blank" class="pill" style="text-decoration:none">📱 Open Mobile App (/remote.html)</a>
       <span class="pill" id="persona-pill">PERSONA: ELDER CARE (AMMA)</span>
       <span class="pill" id="conn-pill">CONNECTING...</span>
     </div>
@@ -283,14 +284,18 @@
       <span>Latency: <strong id="lat-val">0 ms</strong></span>
     </div>
     <div class="controls">
-      <button class="btn" onclick="sendCmd('KinBot, go check on Mom in the living room and remind her to drink water')">💊 Check on Amma</button>
-      <button class="btn" onclick="sendCmd('go back to dock')">⚡ ArUco Auto-Dock</button>
-      <button class="btn btn-warn" onclick="sendMsg({type:'drop_obstacle'})">🚧 Drop Obstacle</button>
-      <button class="btn" onclick="sendMsg({type:'clear_obstacle'})">🔄 Clear Obstacle</button>
-      <button class="btn" onclick="cyclePersona()">👤 Switch Persona</button>
-      <button class="btn btn-stop" onclick="sendCmd('stop')">🛑 STOP (Preempt)</button>
-      <input id="stage-input" type="text" placeholder="Type natural command for KinBot..." onkeydown="if(event.key==='Enter') sendStageText()" />
+      <button class="btn" onclick="sendCmd('PookieBot, go check on Mom in the living room and remind her to drink water')">💊 Check Amma</button>
+      <button class="btn" onclick="sendCmd('Do you see that flower pot? Drive there and tell me what it is')">🪴 Flower Pot</button>
+      <button class="btn" onclick="sendCmd('Go to the center table')">☕ Center Table</button>
+      <button class="btn" onclick="sendCmd('Go to Amma and tell her Dinner is ready on the table')">💬 Relay Message</button>
+      <button class="btn" onclick="sendCmd('go back to dock')">⚡ Dock</button>
+      <button class="btn btn-warn" onclick="sendMsg({type:'drop_obstacle'})">🚧 Obstacle</button>
+      <button class="btn" onclick="sendMsg({type:'clear_obstacle'})">🔄 Clear</button>
+      <button class="btn" onclick="cyclePersona()">👤 Mode</button>
+      <button class="btn btn-stop" onclick="sendCmd('stop')">🛑 STOP</button>
+      <input id="stage-input" type="text" placeholder="Ask PookieBot (or type caregiver voice)..." onkeydown="if(event.key==='Enter') sendStageText()" />
       <button class="btn" onclick="sendStageText()">Send</button>
+      <button class="btn" style="color:#fbcfe8" onclick="sendCaregiverSpeak()">🔊 Speak As Caregiver</button>
     </div>
   </footer>
 
@@ -385,6 +390,12 @@
       stageInput.value = '';
       sendCmd(txt);
     }
+    function sendCaregiverSpeak() {
+      const txt = stageInput.value.trim();
+      if (!txt) return;
+      stageInput.value = '';
+      sendMsg({ type: 'caregiver_speak', text: txt });
+    }
     function cyclePersona() {
       pIdx = (pIdx + 1) % PERSONAS.length;
       sendMsg({ type: 'set_persona', persona: PERSONAS[pIdx] });
@@ -429,7 +440,10 @@
 
       const landmarks = [
         { name: "Sofa/Amma", x: 1.35, y: 1.45, color: "#38bdf8", w: 22, h: 30 },
-        { name: "Water", x: 0.80, y: 0.85, color: "#22c55e", r: 5 },
+        { name: "Center Table", x: -0.30, y: 1.05, color: "#d97706", w: 16, h: 12 },
+        { name: "Flower Pot", x: 0.52, y: -1.25, color: "#10b981", r: 6 },
+        { name: "Washroom", x: -1.40, y: 2.65, color: "#06b6d4", w: 20, h: 7 },
+        { name: "Water", x: 0.80, y: 0.85, color: "#22c55e", r: 4 },
         { name: "Meds", x: 1.55, y: 0.58, color: "#ef4444", w: 8, h: 8 },
         { name: "Dock", x: 2.20, y: 0.0, color: "#f8fafc", w: 8, h: 16 }
       ];

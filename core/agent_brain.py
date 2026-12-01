@@ -523,6 +523,77 @@ class PookieBrain:
         finally:
             self._end_motion_skill()
 
+    def _emotive_wiggle(self):
+        """Perform a gentle, joyful differential wiggle when safe (>35 cm clear)."""
+        if self.bridge.get_sonar_distance() <= 0.35:
+            return
+        self._begin_motion_skill("EXPRESS")
+        try:
+            if not self._turn_unlocked("left", angle_deg=10, speed_pwm=95):
+                return
+            if not self._turn_unlocked("right", angle_deg=20, speed_pwm=95):
+                return
+            self._turn_unlocked("left", angle_deg=10, speed_pwm=95)
+        finally:
+            self._end_motion_skill()
+
+    def caregiver_speak(self, message: str) -> str:
+        """Broadcast live remote caregiver voice message out of PookieBot's phone speaker."""
+        clean = (message or "").strip()
+        if not clean:
+            return ""
+        self.express("LOVING", "love")
+        if self.face:
+            self.face.blink()
+            self.face.send_response(clean)
+        self.memory.add_event("Caregiver remote voice", "caregiver_speak", clean)
+        self._emotive_wiggle()
+        return clean
+
+    def teleop_drive(self, direction: str) -> str:
+        """Low-latency mobile caregiver D-pad manual teleop guarded by <20cm E-STOP."""
+        d = (direction or "stop").lower().strip()
+        if d == "stop":
+            self.bridge.request_stop()
+            self.bridge.set_active_skill("IDLE")
+            return "Stopped."
+
+        self.bridge.clear_abort()
+        sonar_m = self.bridge.step()
+        if d == "forward" and (self.bridge.is_safety_stop_active() or sonar_m <= 0.22):
+            self.bridge.stop()
+            self.express("ALERT", "curious")
+            return f"Blocked at {sonar_m * 100:.1f} cm (<20cm E-STOP)."
+
+        self.bridge.set_active_skill("TELEOP")
+        pwm = 140
+        if d == "forward":
+            self.bridge.send_motors(pwm, pwm)
+        elif d == "backward":
+            self.bridge.send_motors(-pwm, -pwm)
+        elif d == "left":
+            self.bridge.send_motors(-pwm, pwm)
+        elif d == "right":
+            self.bridge.send_motors(pwm, -pwm)
+        return f"Teleop {d}"
+
+    def teach_memory(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Store new family member, pet, spot, or reminder live from mobile UI."""
+        kind = str(payload.get("kind", "family")).lower()
+        if kind == "reminder":
+            self.memory.add_reminder(str(payload.get("note", "")))
+        else:
+            self.memory.add_family_member(
+                name=str(payload.get("name", "")),
+                relation=str(payload.get("relation", "Family")),
+                spot=str(payload.get("spot", "Living Room Sofa")),
+                note=str(payload.get("note", "")),
+            )
+        self.express("LOVING", "happy")
+        snapshot = self.memory.get_state_snapshot()
+        self._emit_thought({"state_snapshot": snapshot, "persona_display": snapshot["persona_display"]})
+        return snapshot
+
     def switch_persona(self, persona_key: str) -> str:
         """Switch active companion life-stage persona (ELDER_CARE, NURSERY, ADULT_FOCUS)."""
         cfg = self.memory.set_persona(persona_key)
@@ -536,6 +607,7 @@ class PookieBrain:
                     "recommended_action": "switch_persona",
                     "model_used": "memory",
                     "latency_ms": 0,
+                    "state_snapshot": self.memory.get_state_snapshot(),
                 }
             )
         return f"Switched to {cfg['display_name']} mode. {cfg['greeting']}"
@@ -621,14 +693,29 @@ class PookieBrain:
             return self.approach_object()
         if re.search(r"^(happy|smile|greet|hello|hi)$", text_lower):
             self.express("HAPPY", "happy")
+            self._emotive_wiggle()
             return self.memory.get_persona_config()["greeting"]
         if re.search(r"^(love|loving|kiss)$", text_lower):
             self.express("LOVING", "love")
+            self._emotive_wiggle()
             return "Sending warm care and love!"
 
-        # 5. Multimodal VLM Brain (Gemini 4 + Persistent Memory + Embodied Action)
+        # 5. Multimodal VLM Brain (Gemini + Persistent Memory + Embodied Action)
         if self.vision:
             self.bridge.set_active_skill("VLM_CHAT")
+            self.express("CURIOUS", "curious")
+            self._emit_thought(
+                {
+                    "persona": self.memory.get_persona(),
+                    "persona_display": self.memory.get_persona_config()["display_name"],
+                    "user": text_clean,
+                    "scene_description": "Thinking and looking closely...",
+                    "spoken_response": "Let me take a look...",
+                    "recommended_action": "thinking",
+                    "model_used": self.vlm.model_name,
+                    "latency_ms": 0,
+                }
+            )
             frame = self.vision.capture_frame()
             pose = self.bridge.get_pose()
             sonar_m = self.bridge.get_sonar_distance()
@@ -660,7 +747,7 @@ class PookieBrain:
                 }
             )
             self.memory.add_event(text_clean, action, note or spoken)
-            if self.face:
+            if self.face and action != "relay_message":
                 self.face.send_response(spoken)
 
             # Execute embodied physical skill recommended by VLM
@@ -670,10 +757,58 @@ class PookieBrain:
             if action == "approach_target" and target:
                 nav_res = self.navigate_to_target(target)
                 return f"{spoken} ({nav_res})"
+            if action == "inspect_landmark":
+                if coords and len(coords) >= 2:
+                    curr_x, curr_y, _ = self.bridge.get_pose()
+                    self.follow_drawn_path([(round(curr_x, 3), round(curr_y, 3)), (float(coords[0]), float(coords[1]))])
+                elif target:
+                    resolved = TargetDetector.resolve_target(str(target))
+                    if resolved:
+                        self.navigate_to_target(resolved.value)
+                # Fresh post-arrival visual inspection close-up
+                fresh = self.vision.capture_frame()
+                arr_plan = self.vlm.analyze_and_plan(
+                    fresh,
+                    user_prompt=(
+                        f"You just arrived right in front of {target or 'the requested spot'}. "
+                        "In 1 warm, bubbly sentence, describe what you see in front of your camera."
+                    ),
+                    pose=self.bridge.get_pose(),
+                    sonar_m=self.bridge.get_sonar_distance(),
+                )
+                obs = arr_plan.get("spoken_response", f"I'm right here by the {target or 'spot'}!")
+                self.express(arr_plan.get("emotion", "HAPPY"), "happy")
+                if self.face:
+                    self.face.send_response(obs)
+                self._emit_thought(
+                    {
+                        "persona_display": self.memory.get_persona_config()["display_name"],
+                        "scene_description": arr_plan.get("scene_description", ""),
+                        "spoken_response": obs,
+                        "recommended_action": "inspect_complete",
+                        "model_used": arr_plan.get("model_used", "local"),
+                        "latency_ms": arr_plan.get("latency_ms", 0),
+                    }
+                )
+                self._emotive_wiggle()
+                return obs
+            if action == "relay_message":
+                if self.face:
+                    self.face.send_response(spoken)
+                nav_coords = coords if (coords and len(coords) >= 2) else [1.25, 0.82]
+                curr_x, curr_y, _ = self.bridge.get_pose()
+                self.follow_drawn_path([(round(curr_x, 3), round(curr_y, 3)), (float(nav_coords[0]), float(nav_coords[1]))])
+                verbatim = str(target or spoken).strip()
+                self.express("LOVING", "love")
+                if self.face:
+                    self.face.send_response(verbatim)
+                self._emotive_wiggle()
+                return f"Delivered message: {verbatim}"
             if action in ("navigate_waypoint", "check_in") and coords and len(coords) >= 2:
                 curr_x, curr_y, _ = self.bridge.get_pose()
                 wp = [(round(curr_x, 3), round(curr_y, 3)), (float(coords[0]), float(coords[1]))]
                 path_res = self.follow_drawn_path(wp)
+                self._emotive_wiggle()
                 return f"{spoken} ({path_res})"
             if action == "lullaby":
                 self.sing_lullaby("brahms")
@@ -681,6 +816,8 @@ class PookieBrain:
                 self.dance()
             elif action == "patrol":
                 self.patrol_nursery(cycles=2)
+            elif action == "chat" and emotion in ("HAPPY", "LOVING"):
+                self._emotive_wiggle()
 
             self.bridge.set_active_skill("IDLE")
             return spoken
