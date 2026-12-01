@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>PookieBot Expressive Face & Voice Controller</title>
+  <title>KinBot Expressive Face & Companion Controller</title>
   <style>
     * {
       margin: 0;
@@ -32,65 +32,97 @@
       cursor: pointer;
     }
 
-    /* Top HUD */
-    #status-pill {
+    /* Top Status & Safety Telemetry HUD */
+    #top-hud {
       position: absolute;
-      top: 14px;
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.6);
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: min(94vw, 760px);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    #status-pill {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.78);
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.72);
       padding: 4px 14px;
       border-radius: 20px;
       backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    #telemetry-strip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      background: rgba(9, 14, 28, 0.78);
+      padding: 4px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      transition: all 0.2s;
+    }
+
+    #telemetry-strip.estop {
+      color: #fef2f2;
+      background: rgba(185, 28, 28, 0.9);
+      border-color: #f87171;
+      font-weight: 700;
+      animation: pulse 0.8s infinite;
     }
 
     #speech-hud {
-      position: absolute;
-      top: 48px;
-      font-size: 14px;
+      font-size: 13px;
       color: #38bdf8;
       font-weight: 500;
-      background: rgba(15, 23, 42, 0.5);
-      padding: 4px 16px;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 5px 16px;
       border-radius: 12px;
-      pointer-events: none;
-      transition: all 0.3s;
+      text-align: center;
+      max-width: 92vw;
     }
 
-    /* Floating control bar for maneuvers & speech */
+    /* Floating control bar */
     #ui-bar {
       position: absolute;
-      bottom: 14px;
+      bottom: 12px;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
+      align-items: center;
       gap: 6px;
-      opacity: 0.35;
-      transition: opacity 0.3s ease;
-      background: rgba(15, 23, 42, 0.85);
-      padding: 8px 16px;
-      border-radius: 24px;
+      opacity: 0.72;
+      transition: opacity 0.25s ease;
+      background: rgba(15, 23, 42, 0.88);
+      padding: 8px 12px;
+      border-radius: 22px;
       backdrop-filter: blur(12px);
-      max-width: 90vw;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      max-width: 95vw;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      z-index: 25;
     }
 
     #ui-bar:hover, #ui-bar:focus-within {
-      opacity: 0.98;
+      opacity: 0.99;
     }
 
     .btn {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       color: #e2e8f0;
-      padding: 6px 12px;
-      border-radius: 14px;
+      padding: 6px 10px;
+      border-radius: 12px;
       font-size: 12px;
       cursor: pointer;
       font-weight: 600;
-      transition: all 0.2s;
+      transition: all 0.18s;
       display: flex;
       align-items: center;
       gap: 4px;
@@ -100,18 +132,18 @@
       background: #38bdf8;
       color: #030712;
       border-color: #38bdf8;
-      transform: translateY(-1px);
     }
 
     .btn-action {
-      background: rgba(56, 189, 248, 0.25);
-      border-color: rgba(56, 189, 248, 0.5);
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.45);
       color: #38bdf8;
     }
 
-    .btn-action:hover {
-      background: #38bdf8;
-      color: #030712;
+    .btn-stop {
+      background: rgba(239, 68, 68, 0.30);
+      border-color: rgba(248, 113, 113, 0.6);
+      color: #fecaca;
     }
 
     .btn-mic {
@@ -126,26 +158,39 @@
       animation: pulse 1s infinite;
     }
 
+    #cmd-input {
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      width: 155px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
     @keyframes pulse {
       0% { transform: scale(1); }
-      50% { transform: scale(1.08); }
+      50% { transform: scale(1.05); }
       100% { transform: scale(1); }
     }
 
-    /* 2D Nursery Mini-Map & Trajectory Drawer Modal */
+    /* 2D Room Mini-Map & Trajectory Drawer Modal */
     #minimap-panel {
       position: absolute;
-      top: 60px;
-      right: 20px;
-      background: rgba(15, 23, 42, 0.94);
+      top: 90px;
+      right: 16px;
+      background: rgba(15, 23, 42, 0.95);
       border: 1px solid rgba(56, 189, 248, 0.4);
       border-radius: 18px;
       padding: 12px;
       display: none;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      gap: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
       backdrop-filter: blur(14px);
       z-index: 50;
     }
@@ -156,9 +201,9 @@
       justify-content: space-between;
       align-items: center;
       color: #38bdf8;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
     }
 
     #map-canvas {
@@ -179,17 +224,24 @@
 </head>
 <body>
 
-  <div id="status-pill">PookieBot Face &bull; <span id="conn-status">CONNECTING...</span> &bull; Mood: <span id="emotion-label">NEUTRAL</span></div>
-  <div id="speech-hud">Click 🎙️ to talk, tap maneuvers, or open 🗺️ Map to draw paths!</div>
+  <div id="top-hud">
+    <div id="status-pill">
+      KinBot &bull; <span id="conn-status">CONNECTING...</span> &bull;
+      <span id="persona-label">ELDER CARE (AMMA)</span> &bull;
+      Mood: <span id="emotion-label">HAPPY</span>
+    </div>
+    <div id="telemetry-strip">TX: c0,0 | RX: sCLEAR | HAL: SAFE | SKILL: IDLE</div>
+    <div id="speech-hud">Tap 🎙️ to talk, type below, or open 🗺️ Map to draw a room path</div>
+  </div>
 
-  <!-- Nursery Mini-Map Drawer -->
+  <!-- Room Mini-Map Drawer -->
   <div id="minimap-panel">
     <div id="minimap-header">
-      <span>🗺️ NURSERY TRAJECTORY DRAWER</span>
+      <span>🗺️ HOME MINI-MAP (PURE PURSUIT)</span>
       <button class="btn" style="padding:2px 8px;font-size:11px" onclick="toggleMiniMap()">✖</button>
     </div>
-    <canvas id="map-canvas" width="320" height="320"></canvas>
-    <div style="font-size:11px;color:#94a3b8">Draw path with finger/mouse, then tap Send Path</div>
+    <canvas id="map-canvas" width="300" height="300"></canvas>
+    <div style="font-size:11px;color:#94a3b8">Draw path from Charging Corner to Sofa, then Send</div>
     <div class="map-tools">
       <button class="btn btn-action" onclick="sendDrawnPath()">🚀 Send Path</button>
       <button class="btn" onclick="clearDrawnPath()">🧹 Clear</button>
@@ -200,34 +252,15 @@
   <canvas id="face-canvas"></canvas>
 
   <div id="ui-bar">
-    <!-- Live Voice Speech Control -->
     <button class="btn btn-mic" id="mic-btn" onclick="toggleVoiceRecognition()">🎙️ Speak</button>
-
-    <!-- Mini-Map Toggle -->
+    <input id="cmd-input" type="text" placeholder="Type instruction..." onkeydown="if(event.key==='Enter') sendTypedCommand()" />
+    <button class="btn" onclick="sendTypedCommand()">Send</button>
     <button class="btn btn-action" onclick="toggleMiniMap()">🗺️ Map</button>
-
-    <!-- Visual Servoing Targets -->
-    <button class="btn" style="color:#ef4444" onclick="sendRobotCommand('go to red cube')">🟥 Cube</button>
-    <button class="btn" style="color:#eab308" onclick="sendRobotCommand('go to yellow ball')">🟡 Ball</button>
-    <button class="btn" style="color:#22c55e" onclick="sendRobotCommand('go to green bottle')">🟢 Bottle</button>
-    <button class="btn" style="color:#38bdf8" onclick="sendRobotCommand('go to dock')">⚡ Dock</button>
-
-    <!-- Physical AI Maneuvers -->
-    <button class="btn btn-action" onclick="sendRobotCommand('dance')">💃 Dance</button>
-    <button class="btn btn-action" onclick="sendRobotCommand('patrol nursery')">🛡️ Patrol</button>
-    <button class="btn btn-action" onclick="sendRobotCommand('sing lullaby')">🎵 Lullaby</button>
-    <button class="btn btn-action" onclick="sendRobotCommand('scan room')">🔍 Scan</button>
-
-    <!-- Direct Motion -->
-    <button class="btn" onclick="sendRobotCommand('forward')">⬆️</button>
-    <button class="btn" onclick="sendRobotCommand('backward')">⬇️</button>
-    <button class="btn" onclick="sendRobotCommand('turn left')">⬅️</button>
-    <button class="btn" onclick="sendRobotCommand('turn right')">➡️</button>
-    <button class="btn" onclick="sendRobotCommand('stop')" style="color:#f87171">🛑</button>
-
-    <!-- Face Emotions -->
-    <button class="btn" onclick="setEmotion('HAPPY')">Happy</button>
-    <button class="btn" onclick="setEmotion('LOVING')">Love</button>
+    <button class="btn btn-action" onclick="cyclePersona()">👤 Mode</button>
+    <button class="btn btn-action" onclick="sendRobotCommand('KinBot, go check on Mom in the living room and remind her to drink water')">💊 Check Amma</button>
+    <button class="btn" style="color:#38bdf8" onclick="sendRobotCommand('go back to dock')">⚡ Dock</button>
+    <button class="btn" style="color:#fbbf24" onclick="sendObstacle('drop_obstacle')">🚧 Obstacle</button>
+    <button class="btn btn-stop" onclick="sendRobotCommand('stop')">🛑 STOP</button>
     <button class="btn" onclick="toggleFullscreen()">⛶ Full</button>
   </div>
 
@@ -235,11 +268,13 @@
     const canvas = document.getElementById('face-canvas');
     const ctx = canvas.getContext('2d');
     const emotionLabel = document.getElementById('emotion-label');
+    const personaLabel = document.getElementById('persona-label');
+    const telemetryStrip = document.getElementById('telemetry-strip');
     const speechHud = document.getElementById('speech-hud');
     const connStatus = document.getElementById('conn-status');
     const micBtn = document.getElementById('mic-btn');
+    const cmdInput = document.getElementById('cmd-input');
 
-    // Canvas sizing
     function resize() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
@@ -248,7 +283,16 @@
     resize();
 
     // Eye Engine State
-    let currentEmotion = 'NEUTRAL';
+    let currentEmotion = 'HAPPY';
+    let lastGazeAt = 0;
+    const PERSONAS = ['ELDER_CARE', 'NURSERY', 'ADULT_FOCUS'];
+    const PERSONA_NAMES = {
+      'ELDER_CARE': 'ELDER CARE (AMMA)',
+      'NURSERY': 'KIDS & NURSERY',
+      'ADULT_FOCUS': 'FOCUS & WELLNESS'
+    };
+    let currentPersonaIdx = 0;
+
     let eyeState = {
       width: 140,
       height: 200,
@@ -261,13 +305,26 @@
       tiltL: 0,
       tiltR: 0,
       blinkProgress: 0.0,
-      glowColor: '#38bdf8',
+      colorR: 56,
+      colorG: 189,
+      colorB: 248,
       lidTopL: 0,
       lidTopR: 0,
       lidBottomL: 0,
       lidBottomR: 0
     };
     let targetState = { ...eyeState };
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.replace('#', ''), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function setTargetColor(hex) {
+      const [r, g, b] = hexToRgb(hex);
+      targetState.colorR = r;
+      targetState.colorG = g;
+      targetState.colorB = b;
+    }
 
     // Procedural Blink
     let isBlinking = false;
@@ -282,10 +339,9 @@
     function triggerBlink() {
       if (isBlinking) return;
       isBlinking = true;
-      let start = performance.now();
+      const start = performance.now();
       function animateBlink(now) {
-        let elapsed = now - start;
-        let progress = elapsed / 160;
+        const progress = (now - start) / 160;
         if (progress < 0.5) eyeState.blinkProgress = progress * 2;
         else if (progress <= 1.0) eyeState.blinkProgress = 2 - (progress * 2);
         else {
@@ -298,97 +354,87 @@
       requestAnimationFrame(animateBlink);
     }
 
-    // Micro-saccades
+    // Micro-saccades (paused for 4s after explicit gaze commands)
     setInterval(() => {
+      if (performance.now() - lastGazeAt < 4000) return;
       if (currentEmotion === 'SLEEPY') {
         targetState.offsetX = 0;
         targetState.offsetY = 15;
         return;
       }
-      targetState.offsetX = (Math.random() - 0.5) * 60;
-      targetState.offsetY = (Math.random() - 0.5) * 35;
+      targetState.offsetX = (Math.random() - 0.5) * 56;
+      targetState.offsetY = (Math.random() - 0.5) * 30;
     }, 2800);
 
-    // Emotion definitions
-    function setEmotion(emotion) {
+    function setEmotion(emotion, silent = false) {
       currentEmotion = emotion.toUpperCase();
       emotionLabel.innerText = currentEmotion;
+
+      // Always reset eyelid defaults before applying mood overrides
+      targetState.lidTopL = 0.0;
+      targetState.lidTopR = 0.0;
+      targetState.lidBottomL = 0.0;
+      targetState.lidBottomR = 0.0;
+      targetState.tiltL = 0.0;
+      targetState.tiltR = 0.0;
 
       switch (currentEmotion) {
         case 'HAPPY':
           targetState.scaleX = 1.05;
-          targetState.scaleY = 0.85;
-          targetState.tiltL = -0.12;
-          targetState.tiltR = 0.12;
-          targetState.lidBottomL = 0.45;
-          targetState.lidBottomR = 0.45;
-          targetState.lidTopL = 0.0;
-          targetState.lidTopR = 0.0;
-          targetState.glowColor = '#38bdf8';
-          playChirpSound('happy');
+          targetState.scaleY = 0.88;
+          targetState.tiltL = -0.10;
+          targetState.tiltR = 0.10;
+          targetState.lidBottomL = 0.42;
+          targetState.lidBottomR = 0.42;
+          setTargetColor('#38bdf8');
+          if (!silent) playChirpSound('happy');
           break;
 
         case 'CURIOUS':
           targetState.scaleX = 1.0;
-          targetState.scaleY = 1.1;
-          targetState.tiltL = -0.25;
-          targetState.tiltR = -0.15;
-          targetState.lidBottomL = 0.1;
-          targetState.lidBottomR = 0.0;
-          targetState.lidTopL = 0.0;
-          targetState.lidTopR = 0.1;
-          targetState.glowColor = '#2dd4bf';
-          playChirpSound('curious');
+          targetState.scaleY = 1.12;
+          targetState.tiltL = -0.22;
+          targetState.tiltR = -0.12;
+          targetState.lidBottomL = 0.08;
+          targetState.lidTopR = 0.10;
+          setTargetColor('#2dd4bf');
+          if (!silent) playChirpSound('curious');
           break;
 
         case 'LOVING':
-          targetState.scaleX = 1.0;
-          targetState.scaleY = 0.9;
+          targetState.scaleX = 1.02;
+          targetState.scaleY = 0.92;
           targetState.tiltL = 0.08;
           targetState.tiltR = -0.08;
           targetState.lidBottomL = 0.35;
           targetState.lidBottomR = 0.35;
-          targetState.glowColor = '#f472b6';
-          playChirpSound('love');
+          setTargetColor('#f472b6');
+          if (!silent) playChirpSound('love');
           break;
 
         case 'SLEEPY':
           targetState.scaleX = 0.95;
-          targetState.scaleY = 0.45;
-          targetState.tiltL = 0.0;
-          targetState.tiltR = 0.0;
-          targetState.lidTopL = 0.65;
-          targetState.lidTopR = 0.65;
-          targetState.lidBottomL = 0.1;
-          targetState.lidBottomR = 0.1;
-          targetState.glowColor = '#818cf8';
-          playChirpSound('sleepy');
+          targetState.scaleY = 0.48;
+          targetState.lidTopL = 0.62;
+          targetState.lidTopR = 0.62;
+          targetState.lidBottomL = 0.10;
+          targetState.lidBottomR = 0.10;
+          setTargetColor('#818cf8');
+          if (!silent) playChirpSound('sleepy');
           break;
 
         case 'ALERT':
-          targetState.scaleX = 1.15;
-          targetState.scaleY = 1.15;
-          targetState.tiltL = 0;
-          targetState.tiltR = 0;
-          targetState.lidTopL = 0;
-          targetState.lidTopR = 0;
-          targetState.lidBottomL = 0;
-          targetState.lidBottomR = 0;
-          targetState.glowColor = '#fbbf24';
-          playChirpSound('curious');
+          targetState.scaleX = 1.18;
+          targetState.scaleY = 1.18;
+          setTargetColor('#fbbf24');
+          if (!silent) playChirpSound('curious');
           break;
 
         case 'NEUTRAL':
         default:
           targetState.scaleX = 1.0;
           targetState.scaleY = 1.0;
-          targetState.tiltL = 0;
-          targetState.tiltR = 0;
-          targetState.lidTopL = 0;
-          targetState.lidTopR = 0;
-          targetState.lidBottomL = 0;
-          targetState.lidBottomR = 0;
-          targetState.glowColor = '#38bdf8';
+          setTargetColor('#38bdf8');
           break;
       }
     }
@@ -406,7 +452,7 @@
         gain.connect(audioCtx.destination);
 
         const now = audioCtx.currentTime;
-        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.setValueAtTime(0.14, now);
 
         if (type === 'happy') {
           osc.type = 'sine';
@@ -442,62 +488,63 @@
       } catch (e) {}
     }
 
-    // Speech Synthesizer (Talk Back Voice)
     function speakText(text) {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.rate = 1.0;
-        utter.pitch = 1.25; // Gentle, cute voice
+        utter.pitch = 1.15;
         window.speechSynthesis.speak(utter);
       }
     }
 
-    // Linear interpolation
     function lerp(start, end, factor) {
       return start + (end - start) * factor;
     }
 
-    // Render Loop
     function render() {
       eyeState.scaleX = lerp(eyeState.scaleX, targetState.scaleX, 0.12);
       eyeState.scaleY = lerp(eyeState.scaleY, targetState.scaleY, 0.12);
-      eyeState.offsetX = lerp(eyeState.offsetX, targetState.offsetX, 0.1);
-      eyeState.offsetY = lerp(eyeState.offsetY, targetState.offsetY, 0.1);
-      eyeState.tiltL = lerp(eyeState.tiltL, targetState.tiltL, 0.1);
-      eyeState.tiltR = lerp(eyeState.tiltR, targetState.tiltR, 0.1);
-      eyeState.lidTopL = lerp(eyeState.lidTopL, targetState.lidTopL, 0.1);
-      eyeState.lidTopR = lerp(eyeState.lidTopR, targetState.lidTopR, 0.1);
-      eyeState.lidBottomL = lerp(eyeState.lidBottomL, targetState.lidBottomL, 0.1);
-      eyeState.lidBottomR = lerp(eyeState.lidBottomR, targetState.lidBottomR, 0.1);
+      eyeState.offsetX = lerp(eyeState.offsetX, targetState.offsetX, 0.12);
+      eyeState.offsetY = lerp(eyeState.offsetY, targetState.offsetY, 0.12);
+      eyeState.tiltL = lerp(eyeState.tiltL, targetState.tiltL, 0.12);
+      eyeState.tiltR = lerp(eyeState.tiltR, targetState.tiltR, 0.12);
+      eyeState.lidTopL = lerp(eyeState.lidTopL, targetState.lidTopL, 0.12);
+      eyeState.lidTopR = lerp(eyeState.lidTopR, targetState.lidTopR, 0.12);
+      eyeState.lidBottomL = lerp(eyeState.lidBottomL, targetState.lidBottomL, 0.12);
+      eyeState.lidBottomR = lerp(eyeState.lidBottomR, targetState.lidBottomR, 0.12);
+      eyeState.colorR = lerp(eyeState.colorR, targetState.colorR, 0.10);
+      eyeState.colorG = lerp(eyeState.colorG, targetState.colorG, 0.10);
+      eyeState.colorB = lerp(eyeState.colorB, targetState.colorB, 0.10);
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const centerX = canvas.width / 2;
       const centerY = canvas.height / 2;
-
-      const eyeW = eyeState.width * eyeState.scaleX;
-      const eyeH = eyeState.height * eyeState.scaleY * (1.0 - eyeState.blinkProgress);
-      const halfSpacing = eyeState.spacing / 2;
+      const scaleFit = Math.min(1.0, canvas.width / 460);
+      const eyeW = eyeState.width * eyeState.scaleX * scaleFit;
+      const eyeH = eyeState.height * eyeState.scaleY * (1.0 - eyeState.blinkProgress) * scaleFit;
+      const halfSpacing = (eyeState.spacing / 2) * scaleFit;
 
       const leftX = centerX - halfSpacing - eyeW / 2 + eyeState.offsetX;
       const rightX = centerX + halfSpacing + eyeW / 2 + eyeState.offsetX;
       const eyeY = centerY + eyeState.offsetY;
 
-      drawSingleEye(leftX, eyeY, eyeW, eyeH, eyeState.tiltL, eyeState.lidTopL, eyeState.lidBottomL);
-      drawSingleEye(rightX, eyeY, eyeW, eyeH, eyeState.tiltR, eyeState.lidTopR, eyeState.lidBottomR);
+      const glowHex = `rgb(${Math.round(eyeState.colorR)}, ${Math.round(eyeState.colorG)}, ${Math.round(eyeState.colorB)})`;
+      drawSingleEye(leftX, eyeY, eyeW, eyeH, eyeState.tiltL, eyeState.lidTopL, eyeState.lidBottomL, glowHex);
+      drawSingleEye(rightX, eyeY, eyeW, eyeH, eyeState.tiltR, eyeState.lidTopR, eyeState.lidBottomR, glowHex);
 
       requestAnimationFrame(render);
     }
 
-    function drawSingleEye(x, y, w, h, tilt, lidTop, lidBottom) {
+    function drawSingleEye(x, y, w, h, tilt, lidTop, lidBottom, glowColor) {
       if (h <= 2) return;
 
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(tilt);
 
-      ctx.shadowColor = targetState.glowColor;
+      ctx.shadowColor = glowColor;
       ctx.shadowBlur = 45;
 
       const r = Math.min(eyeState.cornerRadius, h / 2, w / 2);
@@ -506,12 +553,12 @@
 
       const grad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
       grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.3, targetState.glowColor);
-      grad.addColorStop(1, targetState.glowColor);
+      grad.addColorStop(0.28, glowColor);
+      grad.addColorStop(1, glowColor);
       ctx.fillStyle = grad;
       ctx.fill();
 
-      if (lidTop > 0) {
+      if (lidTop > 0.01) {
         ctx.fillStyle = '#050811';
         ctx.shadowBlur = 0;
         ctx.beginPath();
@@ -519,7 +566,7 @@
         ctx.fill();
       }
 
-      if (lidBottom > 0) {
+      if (lidBottom > 0.01) {
         ctx.fillStyle = '#050811';
         ctx.shadowBlur = 0;
         ctx.beginPath();
@@ -531,7 +578,7 @@
     }
 
     // ========================================================
-    // Live WebSocket Client & Command Dispatcher
+    // Live WebSocket Client & Telemetry Strip
     // ========================================================
     let ws = null;
     function connectWebSocket() {
@@ -544,18 +591,19 @@
         ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
-          connStatus.innerHTML = `<span style="color:#4ade80">● ONLINE (Brain Connected)</span>`;
-          speechHud.innerText = "Connected! Click 🎙️ Speak or tap maneuvers below";
+          connStatus.innerHTML = `<span style="color:#4ade80">● ONLINE</span>`;
+          ws.send(JSON.stringify({ type: 'client_role', role: 'face' }));
         };
 
         ws.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
             if (data.type === 'emotion' && data.emotion) {
-              setEmotion(data.emotion);
+              setEmotion(data.emotion, true);
             } else if (data.type === 'sound' && data.sound) {
               playChirpSound(data.sound);
             } else if (data.type === 'gaze') {
+              lastGazeAt = performance.now();
               if (typeof data.x === 'number') targetState.offsetX = data.x;
               if (typeof data.y === 'number') targetState.offsetY = data.y;
             } else if (data.type === 'blink') {
@@ -563,23 +611,34 @@
             } else if (data.type === 'response' && data.text) {
               speechHud.innerText = `🤖 "${data.text}"`;
               speakText(data.text);
+            } else if (data.type === 'thought' && data.thought) {
+              if (data.thought.persona_display) {
+                personaLabel.innerText = data.thought.persona_display.toUpperCase();
+              }
             } else if (data.type === 'telemetry' && data.telemetry) {
-              if (data.telemetry.pose) {
-                robotPose = data.telemetry.pose;
+              const t = data.telemetry;
+              if (t.pose) {
+                robotPose = t.pose;
                 if (isMapVisible) drawMiniMap();
               }
+              const tx = t.tx_packet || `c${Math.round(t.cmd_left||0)},${Math.round(t.cmd_right||0)}`;
+              const rx = t.rx_packet || `s${(t.sonar_cm||0).toFixed(1)}cm`;
+              const hal = t.hal_state || 'SAFE';
+              const skill = t.active_skill || 'IDLE';
+              const lat = t.vlm_latency_ms ? ` | VLM: ${t.vlm_latency_ms}ms` : '';
+              telemetryStrip.innerText = `TX: ${tx} | RX: ${rx} | HAL: ${hal} | SKILL: ${skill}${lat}`;
+              telemetryStrip.classList.toggle('estop', hal !== 'SAFE');
             }
           } catch (e) {}
         };
 
         ws.onclose = () => {
           connStatus.innerHTML = `<span style="color:#94a3b8">○ STANDALONE</span>`;
-          setTimeout(connectWebSocket, 3000);
+          setTimeout(connectWebSocket, 2500);
         };
-
         ws.onerror = () => ws.close();
       } catch (e) {
-        setTimeout(connectWebSocket, 3000);
+        setTimeout(connectWebSocket, 2500);
       }
     }
     connectWebSocket();
@@ -589,17 +648,39 @@
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'robot_command', cmd: cmd }));
       } else {
-        speechHud.innerText = `Sim offline - start python run_pookiebot.py`;
+        speechHud.innerText = `Offline — start python run_pookiebot.py`;
+      }
+    }
+
+    function sendTypedCommand() {
+      const txt = cmdInput.value.trim();
+      if (!txt) return;
+      cmdInput.value = '';
+      sendRobotCommand(txt);
+    }
+
+    function sendObstacle(action) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: action }));
+      }
+    }
+
+    function cyclePersona() {
+      currentPersonaIdx = (currentPersonaIdx + 1) % PERSONAS.length;
+      const p = PERSONAS[currentPersonaIdx];
+      personaLabel.innerText = PERSONA_NAMES[p];
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'set_persona', persona: p }));
       }
     }
 
     // ========================================================
-    // Built-in Web Speech API (Voice Recognition)
+    // Web Speech API (Voice Recognition)
     // ========================================================
     let recognition = null;
     let isListening = false;
-
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.continuous = false;
@@ -610,7 +691,7 @@
         isListening = true;
         micBtn.classList.add('listening');
         micBtn.innerText = "🛑 Listening...";
-        speechHud.innerText = "Listening... say 'Dance', 'Approach object', 'Forward', etc.";
+        speechHud.innerText = "Listening... say 'Check on Mom', 'Go back to dock', or 'Stop!'";
       };
 
       recognition.onresult = (event) => {
@@ -620,7 +701,7 @@
       };
 
       recognition.onerror = (event) => {
-        speechHud.innerText = `Voice error: ${event.error}`;
+        speechHud.innerText = `Voice error (${event.error}) — use adb reverse localhost or text box`;
       };
 
       recognition.onend = () => {
@@ -630,20 +711,16 @@
       };
     } else {
       micBtn.style.display = "none";
-      console.warn("Web Speech API not supported in this browser.");
     }
 
     function toggleVoiceRecognition() {
       if (!recognition) return;
-      if (isListening) {
-        recognition.stop();
-      } else {
-        recognition.start();
-      }
+      if (isListening) recognition.stop();
+      else recognition.start();
     }
 
     // ========================================================
-    // 2D Nursery Mini-Map & Trajectory Drawer Engine
+    // 2D Home Mini-Map & Trajectory Drawer
     // ========================================================
     const mapCanvas = document.getElementById('map-canvas');
     const mapCtx = mapCanvas.getContext('2d');
@@ -652,17 +729,14 @@
     let isMapVisible = false;
     let isDrawing = false;
     let drawnWaypoints = [];
-    let robotPose = [0.0, 0.0, 0.0]; // [x (m), y (m), yaw (rad)]
+    let robotPose = [0.0, 0.0, 0.0];
 
-    const PPM = 48.0; // Pixels per meter scale
-    const ORIGIN_X = 160;
-    const ORIGIN_Y = 160;
+    const PPM = 46.0;
+    const ORIGIN_X = 150;
+    const ORIGIN_Y = 150;
 
     function worldToCanvas(x, y) {
-      // In MuJoCo: +X is Forward (Up on screen), +Y is Left (Left on screen)
-      const cx = ORIGIN_X - (y * PPM);
-      const cy = ORIGIN_Y - (x * PPM);
-      return { x: cx, y: cy };
+      return { x: ORIGIN_X - (y * PPM), y: ORIGIN_Y - (x * PPM) };
     }
 
     function canvasToWorld(px, py) {
@@ -684,16 +758,15 @@
 
     function sendDrawnPath() {
       if (drawnWaypoints.length < 2) {
-        speechHud.innerText = "Please draw a path on the map first!";
+        speechHud.innerText = "Draw a curve on the map first!";
         return;
       }
-      speechHud.innerText = `Dispatching drawn path (${drawnWaypoints.length} waypoints)...`;
+      speechHud.innerText = `Dispatching Pure Pursuit path (${drawnWaypoints.length} pts)...`;
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'follow_path', waypoints: drawnWaypoints }));
       }
     }
 
-    // Pointer events for drawing trajectories on the mini-map
     mapCanvas.addEventListener('pointerdown', (e) => {
       isDrawing = true;
       const rect = mapCanvas.getBoundingClientRect();
@@ -706,143 +779,91 @@
       if (!isDrawing) return;
       const rect = mapCanvas.getBoundingClientRect();
       const pt = canvasToWorld(e.clientX - rect.left, e.clientY - rect.top);
-      // Filter out points too close to previous point (< 10cm)
       const last = drawnWaypoints[drawnWaypoints.length - 1];
-      const dist = Math.hypot(pt[0] - last[0], pt[1] - last[1]);
-      if (dist >= 0.10) {
+      if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 0.10) {
         drawnWaypoints.push(pt);
         drawMiniMap();
       }
     });
 
-    window.addEventListener('pointerup', () => {
-      isDrawing = false;
-    });
+    window.addEventListener('pointerup', () => { isDrawing = false; });
 
     function drawMiniMap() {
-      mapCtx.clearRect(0, 0, 320, 320);
+      mapCtx.clearRect(0, 0, 300, 300);
 
-      // 1. Grid lines (0.5m spacing)
-      mapCtx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      mapCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
       mapCtx.lineWidth = 1;
       for (let m = -3; m <= 3; m += 0.5) {
         const pt = worldToCanvas(m, 0);
-        mapCtx.beginPath();
-        mapCtx.moveTo(0, pt.y);
-        mapCtx.lineTo(320, pt.y);
-        mapCtx.stroke();
-
+        mapCtx.beginPath(); mapCtx.moveTo(0, pt.y); mapCtx.lineTo(300, pt.y); mapCtx.stroke();
         const pt2 = worldToCanvas(0, m);
-        mapCtx.beginPath();
-        mapCtx.moveTo(pt2.x, 0);
-        mapCtx.lineTo(pt2.x, 320);
-        mapCtx.stroke();
+        mapCtx.beginPath(); mapCtx.moveTo(pt2.x, 0); mapCtx.lineTo(pt2.x, 300); mapCtx.stroke();
       }
 
-      // 2. Play Area Rug (Soft circle at x=0.4, y=0.0, r=1.4m)
-      const rug = worldToCanvas(0.4, 0.0);
-      mapCtx.fillStyle = 'rgba(241, 245, 249, 0.08)';
-      mapCtx.beginPath();
-      mapCtx.arc(rug.x, rug.y, 1.4 * PPM, 0, Math.PI * 2);
-      mapCtx.fill();
-      mapCtx.strokeStyle = 'rgba(241, 245, 249, 0.2)';
-      mapCtx.stroke();
+      const rug = worldToCanvas(0.75, 0.05);
+      mapCtx.fillStyle = 'rgba(241, 245, 249, 0.07)';
+      mapCtx.fillRect(rug.x - 0.95 * PPM, rug.y - 1.15 * PPM, 1.9 * PPM, 2.3 * PPM);
 
-      // 3. Room Boundaries (-3m to +3m)
-      mapCtx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
-      mapCtx.lineWidth = 2;
-      const nw = worldToCanvas(3.0, 3.0);
-      const se = worldToCanvas(-3.0, -3.0);
-      mapCtx.strokeRect(nw.x, nw.y, se.x - nw.x, se.y - nw.y);
-
-      // 4. Nursery Furniture & Target Landmarks
       const landmarks = [
-        { name: "Crib 🛏️", x: -1.5, y: 2.0, color: "#cbd5e1", w: 30, h: 45 },
-        { name: "Cube 🟥", x: 0.85, y: 0.0, color: "#ef4444", w: 14, h: 14 },
-        { name: "Ball 🟡", x: 1.25, y: -0.55, color: "#eab308", radius: 7 },
-        { name: "Bottle 🟢", x: 0.70, y: 0.70, color: "#22c55e", radius: 6 },
-        { name: "Toybox 🟦", x: -0.75, y: -1.10, color: "#3b82f6", w: 18, h: 14 },
-        { name: "Dock ⚡", x: 2.90, y: 0.0, color: "#f8fafc", w: 10, h: 24 }
+        { name: "Sofa/Amma", x: 1.35, y: 1.45, color: "#38bdf8", w: 26, h: 36 },
+        { name: "Water 💧", x: 0.80, y: 0.85, color: "#22c55e", radius: 6 },
+        { name: "Meds 💊", x: 1.55, y: 0.58, color: "#ef4444", w: 10, h: 10 },
+        { name: "Ball 🟡", x: 1.05, y: -0.85, color: "#eab308", radius: 6 },
+        { name: "Ottoman", x: -0.75, y: -1.10, color: "#3b82f6", w: 14, h: 12 },
+        { name: "Crib 🛏️", x: -1.75, y: 2.0, color: "#cbd5e1", w: 24, h: 34 },
+        { name: "Dock ⚡", x: 2.20, y: 0.0, color: "#f8fafc", w: 10, h: 20 }
       ];
 
       for (const lm of landmarks) {
         const c = worldToCanvas(lm.x, lm.y);
         mapCtx.fillStyle = lm.color;
         if (lm.radius) {
-          mapCtx.beginPath();
-          mapCtx.arc(c.x, c.y, lm.radius, 0, Math.PI * 2);
-          mapCtx.fill();
+          mapCtx.beginPath(); mapCtx.arc(c.x, c.y, lm.radius, 0, Math.PI * 2); mapCtx.fill();
         } else {
           mapCtx.fillRect(c.x - lm.w / 2, c.y - lm.h / 2, lm.w, lm.h);
         }
-        mapCtx.fillStyle = "rgba(255, 255, 255, 0.7)";
+        mapCtx.fillStyle = "rgba(255,255,255,0.75)";
         mapCtx.font = "9px sans-serif";
-        mapCtx.fillText(lm.name, c.x - 12, c.y - 10);
+        mapCtx.fillText(lm.name, c.x - 14, c.y - 10);
       }
 
-      // 5. User Drawn Path
       if (drawnWaypoints.length > 0) {
         mapCtx.strokeStyle = "#4ade80";
         mapCtx.lineWidth = 3;
         mapCtx.setLineDash([4, 4]);
         mapCtx.beginPath();
-        for (let i = 0; i < drawnWaypoints.length; i++) {
-          const wp = worldToCanvas(drawnWaypoints[i][0], drawnWaypoints[i][1]);
+        drawnWaypoints.forEach((p, i) => {
+          const wp = worldToCanvas(p[0], p[1]);
           if (i === 0) mapCtx.moveTo(wp.x, wp.y);
           else mapCtx.lineTo(wp.x, wp.y);
-        }
+        });
         mapCtx.stroke();
         mapCtx.setLineDash([]);
-
-        // Waypoint dots
-        for (let i = 0; i < drawnWaypoints.length; i++) {
-          const wp = worldToCanvas(drawnWaypoints[i][0], drawnWaypoints[i][1]);
-          mapCtx.fillStyle = (i === drawnWaypoints.length - 1) ? "#f43f5e" : "#4ade80";
-          mapCtx.beginPath();
-          mapCtx.arc(wp.x, wp.y, (i === drawnWaypoints.length - 1) ? 5 : 3, 0, Math.PI * 2);
-          mapCtx.fill();
-        }
       }
 
-      // 6. Live Robot Body & Heading Arrow
       const bot = worldToCanvas(robotPose[0], robotPose[1]);
-      const yaw = robotPose[2]; // Heading angle in radians (0 is +X/forward)
-
-      // Outer glow
-      mapCtx.fillStyle = "rgba(56, 189, 248, 0.3)";
-      mapCtx.beginPath();
-      mapCtx.arc(bot.x, bot.y, 10, 0, Math.PI * 2);
-      mapCtx.fill();
-
-      // Robot Chassis representation
+      const yaw = robotPose[2];
+      mapCtx.fillStyle = "rgba(56, 189, 248, 0.35)";
+      mapCtx.beginPath(); mapCtx.arc(bot.x, bot.y, 10, 0, Math.PI * 2); mapCtx.fill();
       mapCtx.fillStyle = "#38bdf8";
-      mapCtx.beginPath();
-      mapCtx.arc(bot.x, bot.y, 6, 0, Math.PI * 2);
-      mapCtx.fill();
-
-      // Heading arrow: In our map projection:
-      // dx_canvas = -sin(yaw) * len, dy_canvas = -cos(yaw) * len
-      const arrowLen = 14;
-      const headX = bot.x - Math.sin(yaw) * arrowLen;
-      const headY = bot.y - Math.cos(yaw) * arrowLen;
+      mapCtx.beginPath(); mapCtx.arc(bot.x, bot.y, 6, 0, Math.PI * 2); mapCtx.fill();
 
       mapCtx.strokeStyle = "#ffffff";
       mapCtx.lineWidth = 2.5;
       mapCtx.beginPath();
       mapCtx.moveTo(bot.x, bot.y);
-      mapCtx.lineTo(headX, headY);
+      mapCtx.lineTo(bot.x - Math.sin(yaw) * 14, bot.y - Math.cos(yaw) * 14);
       mapCtx.stroke();
     }
 
     function toggleFullscreen() {
       if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(err => alert(err.message));
+        document.documentElement.requestFullscreen().catch(() => {});
       } else {
         document.exitFullscreen();
       }
     }
 
-    // Touch tap on canvas
     canvas.addEventListener('click', () => {
       const emotions = ['HAPPY', 'CURIOUS', 'LOVING', 'SLEEPY', 'NEUTRAL'];
       const nextIndex = (emotions.indexOf(currentEmotion) + 1) % emotions.length;
@@ -852,6 +873,7 @@
       }
     });
 
+    setEmotion('HAPPY', true);
     render();
   </script>
 </body>

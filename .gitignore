@@ -11,9 +11,10 @@ __pycache__/
 # MuJoCo logs
 MUJOCO_LOG.TXT
 
-# Environment & local secrets
+# Environment & local secrets / runtime memory
 .env
 .env.*
+data/
 
 # Media & recordings (ignore heavy video dumps, preserve showcase)
 *.mp4

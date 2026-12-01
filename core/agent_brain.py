@@ -1,14 +1,17 @@
 """
-PookieBot Embodied Physical AI Brain
-===================================
-Orchestrates the cognitive loop:
-  1. Multimodal Perception (Vision + Audio + Sonar)
-  2. Embodied Tool Calling (drive, turn, express, inspect, sing, dance, approach)
-  3. Emotional State Transitions & Nursery Guardrails
+KinBot / PookieBot Embodied Physical AI Brain
+=============================================
+Orchestrates the cognitive & safety loop:
+  1. Instant Preemptive Safety Fast-Path ('stop', 'halt', 'freeze' bypass locks).
+  2. Multimodal Gemini VLM Perception + Persistent Memory (Elder Care / Nursery / Focus).
+  3. Grounded Physical Tools (Visual Servoing, Pure Pursuit, Closed-Loop Turn, Patrol, Lullaby).
+  4. Word-boundary deterministic regex dispatcher (zero substring collision bugs).
 """
 
+import re
 import time
 import math
+import threading
 from typing import Optional, Dict, Any, List, Tuple
 from .hal import BaseRobotBridge
 from .face_bridge import FaceBridgeServer
@@ -16,40 +19,44 @@ from .vision import BaseVision
 from .visual_servoing import VisualServoingController, TargetDetector, TargetType
 from .path_follower import PurePursuitController
 from .vlm_agent import VLMAgent
+from .memory import CompanionMemory
 
 
 class PookieBrain:
-    """The central cognitive mind orchestrating body, face, and perception."""
+    """The central cognitive mind orchestrating body, face, memory, and perception."""
 
     def __init__(
         self,
         bridge: BaseRobotBridge,
         face: Optional[FaceBridgeServer] = None,
         vision: Optional[BaseVision] = None,
-        step_sim_fn: Optional[Any] = None
+        step_sim_fn: Optional[Any] = None,
+        memory: Optional[CompanionMemory] = None,
     ):
         self.bridge = bridge
         self.face = face
         self.vision = vision
         self.step_sim_fn = step_sim_fn
+        self.memory = memory or CompanionMemory()
 
+        self._skill_lock = threading.Lock()
         self.state = "IDLE"
-        self.current_emotion = "NEUTRAL"
+        self.current_emotion = self.memory.get_persona_config().get("default_emotion", "HAPPY")
         self.is_patrolling = False
 
         # Spatial Navigation & Control Modules
         self.detector = TargetDetector()
-        self.vlm = VLMAgent()
+        self.vlm = VLMAgent(memory=self.memory)
         self.servoing = None
         if self.vision:
             self.servoing = VisualServoingController(
                 bridge=self.bridge,
                 vision=self.vision,
-                step_sim_fn=self.step_sim_fn
+                step_sim_fn=self.step_sim_fn,
             )
         self.pursuit = PurePursuitController(
             bridge=self.bridge,
-            step_sim_fn=self.step_sim_fn
+            step_sim_fn=self.step_sim_fn,
         )
 
     def _face_callback(self, emotion: str, msg: str):
@@ -58,16 +65,55 @@ class PookieBrain:
         if self.face:
             self.face.send_response(msg)
 
-    def _sleep_or_step(self, duration_s: float):
-        """Wait for duration, properly paced to simulation timestep."""
+    def _emit_thought(self, thought_payload: Dict[str, Any]):
+        """Broadcast cognitive VLM reasoning / telemetry update to stage dashboard."""
+        if self.face and hasattr(self.face, "broadcast_thought"):
+            self.face.broadcast_thought(thought_payload)
+
+    def _sleep_or_step(self, duration_s: float) -> bool:
+        """
+        Wait for duration, paced cleanly to simulation timestep or real time.
+        Returns False immediately if abort_event is triggered.
+        """
         dt = 0.005
-        steps = max(1, int(duration_s / dt))
         if callable(self.step_sim_fn):
+            steps = max(1, int(duration_s / dt))
             for _ in range(steps):
+                if self.bridge.is_abort_requested():
+                    self.bridge.stop()
+                    return False
                 self.bridge.step()
                 self.step_sim_fn()
+            return True
         else:
-            time.sleep(duration_s)
+            tick = 0.015
+            steps = max(1, int(duration_s / tick))
+            for _ in range(steps):
+                if self.bridge.is_abort_requested():
+                    self.bridge.stop()
+                    return False
+                self.bridge.step()
+                time.sleep(tick)
+            return True
+
+    def _begin_motion_skill(self, skill_name: str):
+        """Preempt any prior motion loop safely, wait for lock, then clear abort latch."""
+        self.bridge.request_stop()
+        self._skill_lock.acquire()
+        self.bridge.clear_abort()
+        self.bridge.set_active_skill(skill_name)
+
+    def _end_motion_skill(self):
+        try:
+            self.bridge.stop()
+            self.bridge.set_active_skill("IDLE")
+        finally:
+            if self._skill_lock.locked():
+                self._skill_lock.release()
+
+    @staticmethod
+    def _wrap_angle(angle: float) -> float:
+        return (angle + math.pi) % (2.0 * math.pi) - math.pi
 
     # =========================================================================
     # Physical AI Embodied Tool Calling
@@ -81,163 +127,211 @@ class PookieBrain:
             self.face.set_emotion(emotion)
             sound_type = sound or emotion.lower()
             self.face.play_sound(sound_type)
-        print(f"[PookieBrain Tool] express('{emotion}', sound='{sound or emotion.lower()}')")
+        print(f"[KinBot Tool] express('{emotion}', sound='{sound or emotion.lower()}')")
 
     def drive(self, direction: str = "forward", speed_pwm: int = 140, duration_s: float = 1.0) -> bool:
         """
         Tool: Move the robot safely forward or backward.
-        Monitors ultrasonic distance during every control tick.
-        Returns True if motion completed, False if aborted by obstacle.
+        Monitors ultrasonic distance and abort latch on every control tick.
         """
-        print(f"[PookieBrain Tool] drive(direction='{direction}', pwm={speed_pwm}, duration={duration_s}s)")
+        print(f"[KinBot Tool] drive(direction='{direction}', pwm={speed_pwm}, duration={duration_s}s)")
+        self._begin_motion_skill("DRIVE")
+        try:
+            direction = direction.lower()
+            pwm = abs(speed_pwm) if direction == "forward" else -abs(speed_pwm)
+
+            if self.face:
+                self.face.set_emotion("HAPPY" if direction == "forward" else "CURIOUS")
+
+            step_dt = 0.005 if callable(self.step_sim_fn) else 0.015
+            steps = max(1, int(duration_s / step_dt))
+            self.bridge.send_motors(pwm, pwm)
+
+            success = True
+            for _ in range(steps):
+                if self.bridge.is_abort_requested():
+                    success = False
+                    break
+
+                sonar_dist = self.bridge.step()
+                if callable(self.step_sim_fn):
+                    self.step_sim_fn()
+                else:
+                    time.sleep(step_dt)
+
+                if self.bridge.is_safety_stop_active():
+                    print(f"[KinBot Safety] Obstacle detected at {sonar_dist*100:.1f} cm! Halting immediately.")
+                    self.bridge.stop()
+                    self.express("ALERT", "curious")
+                    if self.face:
+                        self.face.look_at(0, -15)
+                    success = False
+                    break
+
+            return success
+        finally:
+            self._end_motion_skill()
+
+    def _turn_unlocked(self, direction: str = "left", angle_deg: float = 45, speed_pwm: int = 135) -> bool:
+        """Closed-loop yaw rotation (when pose available) with time-based fallback."""
         direction = direction.lower()
-        pwm = abs(speed_pwm) if direction == "forward" else -abs(speed_pwm)
+        target_rad = math.radians(abs(angle_deg))
+        if target_rad < 0.02:
+            return True
 
-        if self.face:
-            self.face.set_emotion("HAPPY" if direction == "forward" else "CURIOUS")
-
-        dt = 0.005
-        steps = max(1, int(duration_s / dt))
-        self.bridge.send_motors(pwm, pwm)
-
-        success = True
-        for _ in range(steps):
-            sonar_dist = self.bridge.step()
-            if callable(self.step_sim_fn):
-                self.step_sim_fn()
-            else:
-                time.sleep(dt)
-
-            # Safety stop check
-            if self.bridge.is_safety_stop_active():
-                print(f"[PookieBrain Safety] Obstacle detected at {sonar_dist*100:.1f} cm! Halting immediately.")
-                self.bridge.stop()
-                self.express("ALERT", "curious")
-                if self.face:
-                    self.face.look_at(0, -15)
-                success = False
-                break
-
-        self.bridge.stop()
-        if callable(self.step_sim_fn):
-            self.step_sim_fn()
-
-        return success
-
-    def turn(self, direction: str = "left", angle_deg: float = 45, speed_pwm: int = 120):
-        """Tool: Rotate the robot on the spot."""
-        print(f"[PookieBrain Tool] turn(direction='{direction}', angle={angle_deg} deg)")
-        direction = direction.lower()
-        turn_duration = (angle_deg / 90.0) * 0.45
-
+        sign = 1.0 if direction == "left" else -1.0
         if direction == "left":
-            self.bridge.send_motors(-speed_pwm, speed_pwm)
+            self.bridge.send_motors(-abs(speed_pwm), abs(speed_pwm))
             if self.face:
                 self.face.look_at(-25, 0)
         else:
-            self.bridge.send_motors(speed_pwm, -speed_pwm)
+            self.bridge.send_motors(abs(speed_pwm), -abs(speed_pwm))
             if self.face:
                 self.face.look_at(25, 0)
 
-        self._sleep_or_step(turn_duration)
+        _, _, prev_yaw = self.bridge.get_pose()
+        turned_rad = 0.0
+        max_duration_s = max(0.4, (abs(angle_deg) / 90.0) * 2.4)
+        step_dt = 0.005 if callable(self.step_sim_fn) else 0.015
+        max_steps = max(1, int(max_duration_s / step_dt))
+        has_yaw_feedback = False
+
+        for _ in range(max_steps):
+            if self.bridge.is_abort_requested():
+                self.bridge.stop()
+                return False
+
+            self.bridge.step()
+            if callable(self.step_sim_fn):
+                self.step_sim_fn()
+            else:
+                time.sleep(step_dt)
+
+            _, _, curr_yaw = self.bridge.get_pose()
+            dyaw = self._wrap_angle(curr_yaw - prev_yaw)
+            if abs(dyaw) > 1e-5:
+                has_yaw_feedback = True
+            turned_rad += sign * dyaw
+            prev_yaw = curr_yaw
+
+            if has_yaw_feedback and turned_rad >= (target_rad - 0.04):
+                break
+
         self.bridge.stop()
         if self.face:
             self.face.look_at(0, 0)
+        return True
+
+    def turn(self, direction: str = "left", angle_deg: float = 45, speed_pwm: int = 135):
+        """Tool: Rotate the robot accurately by angle_deg."""
+        print(f"[KinBot Tool] turn(direction='{direction}', angle={angle_deg} deg)")
+        self._begin_motion_skill("TURN")
+        try:
+            self._turn_unlocked(direction=direction, angle_deg=angle_deg, speed_pwm=speed_pwm)
+        finally:
+            self._end_motion_skill()
 
     def approach_object(self, stop_dist_m: float = 0.22) -> str:
         """
         Tool: Autonomously drive towards the object in front,
-        decelerating smoothly and halting precisely right in front of it!
+        decelerating smoothly and halting at stop_dist_m.
         """
-        print(f"[PookieBrain Tool] approach_object() -> driving towards obstacle until {stop_dist_m*100:.0f}cm")
-        self.express("CURIOUS", "curious")
-        if self.face:
-            self.face.look_at(0, 10)
+        print(f"[KinBot Tool] approach_object() -> driving until {stop_dist_m*100:.0f}cm")
+        self._begin_motion_skill("APPROACH")
+        try:
+            self.express("CURIOUS", "curious")
+            if self.face:
+                self.face.look_at(0, 10)
 
-        dt = 0.005
-        max_steps = int(8.0 / dt)
+            step_dt = 0.005 if callable(self.step_sim_fn) else 0.015
+            max_steps = int(8.0 / step_dt)
 
-        for step_idx in range(max_steps):
-            sonar_dist = self.bridge.step()
-            if callable(self.step_sim_fn):
-                self.step_sim_fn()
-            else:
-                time.sleep(dt)
+            for step_idx in range(max_steps):
+                if self.bridge.is_abort_requested():
+                    return "Approach stopped by user command."
 
-            if step_idx % 20 == 0:
-                print(f"\r  Approaching... Distance: {sonar_dist*100:.1f} cm", end="", flush=True)
+                sonar_dist = self.bridge.step()
+                if callable(self.step_sim_fn):
+                    self.step_sim_fn()
+                else:
+                    time.sleep(step_dt)
 
-            if sonar_dist <= stop_dist_m or self.bridge.is_safety_stop_active():
-                print(f"\n[PookieBrain] Arrived at object! Distance: {sonar_dist*100:.1f} cm.")
-                self.bridge.stop()
-                self.express("HAPPY", "happy")
-                if self.face:
-                    self.face.look_at(0, -10)
-                if self.vision:
-                    self.inspect_scene()
-                return f"Arrived right in front of object ({sonar_dist*100:.1f} cm away) and inspected it!"
+                if step_idx % 20 == 0:
+                    print(f"\r  Approaching... Distance: {sonar_dist*100:.1f} cm", end="", flush=True)
 
-            # Dynamic speed tapering
-            if sonar_dist > 0.45:
-                pwm = 140
-            else:
-                pwm = 100
-            self.bridge.send_motors(pwm, pwm)
+                if sonar_dist <= stop_dist_m or self.bridge.is_safety_stop_active():
+                    print(f"\n[KinBot] Arrived at object! Distance: {sonar_dist*100:.1f} cm.")
+                    self.bridge.stop()
+                    self.express("HAPPY", "happy")
+                    if self.face:
+                        self.face.look_at(0, -10)
+                    if self.vision:
+                        self.inspect_scene()
+                    return f"Arrived right in front of object ({sonar_dist*100:.1f} cm away) and inspected it!"
 
-        self.bridge.stop()
-        print("\n[PookieBrain] Approach search timeout reached.")
-        return "Approached as far as possible."
+                pwm = 140 if sonar_dist > 0.45 else 100
+                self.bridge.send_motors(pwm, pwm)
 
-    def dance(self):
-        """Tool: A cute, joyful celebratory dance routine!"""
-        print("[PookieBrain Tool] dance() - Performing happy robot dance! 💃")
-        self.express("HAPPY", "happy")
+            print("\n[KinBot] Approach search timeout reached.")
+            return "Approached as far as possible."
+        finally:
+            self._end_motion_skill()
 
-        # 1. Spin left 360 degrees
-        self.bridge.send_motors(-150, 150)
-        self._sleep_or_step(0.9)
-        self.bridge.stop()
-        self._sleep_or_step(0.1)
+    def dance(self) -> str:
+        """Tool: Joyful celebratory dance routine."""
+        print("[KinBot Tool] dance() - Performing happy robot dance!")
+        self._begin_motion_skill("DANCE")
+        try:
+            self.express("HAPPY", "happy")
 
-        # 2. Spin right 360 degrees
-        self.express("LOVING", "love")
-        self.bridge.send_motors(150, -150)
-        self._sleep_or_step(0.9)
-        self.bridge.stop()
-        self._sleep_or_step(0.1)
+            self.bridge.send_motors(-150, 150)
+            if not self._sleep_or_step(0.9):
+                return "Dance stopped."
+            self.bridge.stop()
+            if not self._sleep_or_step(0.1):
+                return "Dance stopped."
 
-        # 3. Wiggle forward/back
-        for _ in range(2):
-            self.bridge.send_motors(140, 140)
-            self._sleep_or_step(0.2)
-            self.bridge.send_motors(-140, -140)
-            self._sleep_or_step(0.2)
+            self.express("LOVING", "love")
+            self.bridge.send_motors(150, -150)
+            if not self._sleep_or_step(0.9):
+                return "Dance stopped."
+            self.bridge.stop()
+            if not self._sleep_or_step(0.1):
+                return "Dance stopped."
 
-        self.bridge.stop()
-        self.express("HAPPY", "happy")
-        print("[PookieBrain] Dance complete! 💖")
-        return "I did my happy dance for you and baby!"
+            for _ in range(2):
+                self.bridge.send_motors(140, 140)
+                if not self._sleep_or_step(0.2):
+                    return "Dance stopped."
+                self.bridge.send_motors(-140, -140)
+                if not self._sleep_or_step(0.2):
+                    return "Dance stopped."
 
-    def figure_eight(self):
+            self.express("HAPPY", "happy")
+            return "I did my happy dance for the family!"
+        finally:
+            self._end_motion_skill()
+
+    def figure_eight(self) -> str:
         """Tool: Drive in a smooth figure-8 loop."""
-        print("[PookieBrain Tool] figure_eight() - Executing figure-8 path")
-        self.express("HAPPY", "curious")
-
-        # First loop (turn left while moving forward)
-        self.bridge.send_motors(80, 150)
-        self._sleep_or_step(2.2)
-
-        # Second loop (turn right while moving forward)
-        self.bridge.send_motors(150, 80)
-        self._sleep_or_step(2.2)
-
-        self.bridge.stop()
-        self.express("HAPPY", "happy")
-        return "Completed figure-8 maneuver!"
+        print("[KinBot Tool] figure_eight()")
+        self._begin_motion_skill("FIGURE_EIGHT")
+        try:
+            self.express("HAPPY", "curious")
+            self.bridge.send_motors(80, 150)
+            if not self._sleep_or_step(2.2):
+                return "Figure-8 stopped."
+            self.bridge.send_motors(150, 80)
+            if not self._sleep_or_step(2.2):
+                return "Figure-8 stopped."
+            self.express("HAPPY", "happy")
+            return "Completed figure-8 maneuver!"
+        finally:
+            self._end_motion_skill()
 
     def inspect_scene(self) -> Dict[str, Any]:
         """Tool: Capture visual camera frame and analyze scene properties."""
-        print("\n[PookieBrain Tool] inspect_scene()")
+        print("\n[KinBot Tool] inspect_scene()")
         self.express("CURIOUS", "curious")
         if self.face:
             self.face.blink()
@@ -248,91 +342,133 @@ class PookieBrain:
         heuristics = self.vision.analyze_scene_heuristics()
         sonar_m = self.bridge.get_sonar_distance()
         heuristics["obstacle_distance_cm"] = round(sonar_m * 100, 1)
-
-        print(f"[PookieBrain Perception] Scene analysis: {heuristics}")
+        print(f"[KinBot Perception] Scene analysis: {heuristics}")
         return heuristics
 
-    def sing_lullaby(self, song: str = "brahms"):
-        """Tool: Enter gentle nursery soothing routine for the baby."""
-        print(f"[PookieBrain Tool] sing_lullaby('{song}') - Nursery soothing mode active")
-        self.express("SLEEPY", "sleepy")
-        self.bridge.stop()
+    def sing_lullaby(self, song: str = "brahms") -> str:
+        """Tool: Gentle cradle rocking routine for baby/bedtime."""
+        print(f"[KinBot Tool] sing_lullaby('{song}')")
+        self._begin_motion_skill("LULLABY")
+        try:
+            self.express("SLEEPY", "sleepy")
+            self.bridge.stop()
 
-        # Gentle side-to-side slow sway (mimicking rocking a cradle)
-        for _ in range(2):
-            self.turn("left", angle_deg=12, speed_pwm=70)
-            self._sleep_or_step(0.15)
-            self.turn("right", angle_deg=24, speed_pwm=70)
-            self._sleep_or_step(0.15)
-            self.turn("left", angle_deg=12, speed_pwm=70)
+            for _ in range(2):
+                if not self._turn_unlocked("left", angle_deg=12, speed_pwm=85):
+                    return "Lullaby stopped."
+                if not self._sleep_or_step(0.15):
+                    return "Lullaby stopped."
+                if not self._turn_unlocked("right", angle_deg=24, speed_pwm=85):
+                    return "Lullaby stopped."
+                if not self._sleep_or_step(0.15):
+                    return "Lullaby stopped."
+                if not self._turn_unlocked("left", angle_deg=12, speed_pwm=85):
+                    return "Lullaby stopped."
 
-        self.express("LOVING", "love")
-        return "Playing soothing lullaby mode for bedtime."
+            self.express("LOVING", "love")
+            return "Playing soothing lullaby mode for bedtime."
+        finally:
+            self._end_motion_skill()
 
-    def patrol_nursery(self, cycles: int = 3):
-        """Tool: Autonomous nursery check avoiding obstacles gently."""
-        print(f"[PookieBrain Tool] patrol_nursery(cycles={cycles})")
-        self.is_patrolling = True
-        self.express("CURIOUS", "curious")
+    def patrol_nursery(self, cycles: int = 3) -> str:
+        """Tool: Autonomous room safety patrol avoiding obstacles gently."""
+        print(f"[KinBot Tool] patrol_nursery(cycles={cycles})")
+        self._begin_motion_skill("PATROL")
+        try:
+            self.is_patrolling = True
+            self.express("CURIOUS", "curious")
 
-        for cycle in range(cycles):
-            print(f"\n--- Patrol Cycle {cycle+1}/{cycles} ---")
-            # 1. Drive forward gently
-            success = self.drive("forward", speed_pwm=130, duration_s=1.2)
+            for cycle in range(cycles):
+                if self.bridge.is_abort_requested():
+                    return "Patrol stopped by user."
 
-            # 2. Inspect surroundings
-            scene = self.inspect_scene()
+                print(f"\n--- Patrol Cycle {cycle+1}/{cycles} ---")
+                step_dt = 0.005 if callable(self.step_sim_fn) else 0.015
+                steps = max(1, int(1.2 / step_dt))
+                self.bridge.send_motors(130, 130)
+                blocked = False
+                for _ in range(steps):
+                    if self.bridge.is_abort_requested():
+                        return "Patrol stopped by user."
+                    self.bridge.step()
+                    if callable(self.step_sim_fn):
+                        self.step_sim_fn()
+                    else:
+                        time.sleep(step_dt)
+                    if self.bridge.is_safety_stop_active():
+                        blocked = True
+                        break
+                self.bridge.stop()
 
-            # 3. Pivot if blocked or to explore next corner
-            if not success:
-                print("Path blocked! Reversing and selecting open angle.")
-                self.drive("backward", speed_pwm=110, duration_s=0.5)
-                self.turn("right", angle_deg=75)
-            else:
-                self.turn("left", angle_deg=50)
+                if self.vision:
+                    self.inspect_scene()
 
-        self.is_patrolling = False
-        self.express("HAPPY", "happy")
-        print("[PookieBrain Tool] Nursery patrol complete. Baby area is safe! 💖")
-        return "Completed nursery patrol. All clear and safe!"
+                if blocked:
+                    self.bridge.send_motors(-110, -110)
+                    if not self._sleep_or_step(0.5):
+                        return "Patrol stopped."
+                    self.bridge.stop()
+                    if not self._turn_unlocked("right", angle_deg=75):
+                        return "Patrol stopped."
+                else:
+                    if not self._turn_unlocked("left", angle_deg=50):
+                        return "Patrol stopped."
+
+            self.express("HAPPY", "happy")
+            return "Completed home patrol. All clear and safe!"
+        finally:
+            self.is_patrolling = False
+            self._end_motion_skill()
 
     def navigate_to_target(self, target_name: str, stop_dist_m: float = 0.22) -> str:
         """Tool: Closed-loop visual servoing to center and approach a named target."""
-        print(f"\n[PookieBrain Tool] navigate_to_target('{target_name}', stop_dist={stop_dist_m}m)")
+        print(f"\n[KinBot Tool] navigate_to_target('{target_name}', stop_dist={stop_dist_m}m)")
         if not self.servoing:
             return "Visual servoing module is not enabled (requires vision camera)."
 
-        res = self.servoing.navigate_to_target(
-            target_name=target_name,
-            stop_dist_m=stop_dist_m,
-            face_callback=self._face_callback
-        )
-        if res["success"]:
-            self.express("LOVING", "happy")
-            return f"Successfully navigated to {res['target']}! Stopped at {res.get('final_sonar_m', 0.22)*100:.1f} cm."
-        else:
+        self._begin_motion_skill("IBVS_TARGET")
+        try:
+            res = self.servoing.navigate_to_target(
+                target_name=target_name,
+                stop_dist_m=stop_dist_m,
+                face_callback=self._face_callback,
+            )
+            if res.get("aborted"):
+                return "Navigation stopped immediately by user command."
+            if res["success"]:
+                if target_name in ("dock", "docking_station", "charger"):
+                    self.express("SLEEPY", "love")
+                else:
+                    self.express("LOVING", "happy")
+                return f"Successfully navigated to {res['target']}! Stopped at {res.get('final_sonar_m', 0.22)*100:.1f} cm."
             self.express("ALERT", "curious")
             return f"Navigation to {target_name} incomplete: {res.get('reason', 'target not reached')}."
+        finally:
+            self._end_motion_skill()
 
     def follow_drawn_path(self, waypoints: List[Tuple[float, float]]) -> str:
         """Tool: Pure Pursuit path tracking along 2D coordinates drawn on UI mini-map."""
-        print(f"\n[PookieBrain Tool] follow_drawn_path({len(waypoints)} waypoints)")
-        res = self.pursuit.follow_path(
-            waypoints=waypoints,
-            face_callback=self._face_callback
-        )
-        if res["success"]:
-            self.express("HAPPY", "happy")
-            return f"Successfully completed custom drawn trajectory in {res.get('steps', 0)} steps!"
-        else:
+        print(f"\n[KinBot Tool] follow_drawn_path({len(waypoints)} waypoints)")
+        self._begin_motion_skill("PURE_PURSUIT")
+        try:
+            res = self.pursuit.follow_path(
+                waypoints=waypoints,
+                face_callback=self._face_callback,
+            )
+            if res.get("aborted"):
+                return "Trajectory stopped immediately by user command."
+            if res["success"]:
+                self.express("HAPPY", "happy")
+                return f"Successfully completed trajectory in {res.get('steps', 0)} steps!"
             self.express("ALERT", "curious")
             return f"Trajectory stopped: {res.get('reason')}."
+        finally:
+            self._end_motion_skill()
 
-    def drive_circle(self, radius_m: float = 0.6) -> str:
+    def drive_circle(self, radius_m: float = 0.55) -> str:
         """Tool: Execute a smooth circular trajectory."""
-        print(f"\n[PookieBrain Tool] drive_circle(radius={radius_m}m)")
+        print(f"\n[KinBot Tool] drive_circle(radius={radius_m}m)")
         curr_x, curr_y, _ = self.bridge.get_pose()
-        # Generate 16 circular waypoints
         waypoints = []
         for i in range(17):
             angle = i * (2.0 * math.pi / 16.0)
@@ -341,9 +477,9 @@ class PookieBrain:
             waypoints.append((round(wx, 3), round(wy, 3)))
         return self.follow_drawn_path(waypoints)
 
-    def drive_square(self, side_m: float = 0.7) -> str:
+    def drive_square(self, side_m: float = 0.65) -> str:
         """Tool: Execute a geometric square patrol."""
-        print(f"\n[PookieBrain Tool] drive_square(side={side_m}m)")
+        print(f"\n[KinBot Tool] drive_square(side={side_m}m)")
         curr_x, curr_y, _ = self.bridge.get_pose()
         waypoints = [
             (round(curr_x, 3), round(curr_y, 3)),
@@ -355,111 +491,200 @@ class PookieBrain:
         return self.follow_drawn_path(waypoints)
 
     def scan_room(self) -> str:
-        """Tool: 360-degree sweep detecting and logging all recognizable objects."""
-        print("\n[PookieBrain Tool] scan_room()")
-        self.express("CURIOUS", "curious")
+        """Tool: Full 360-degree sweep detecting and logging all recognizable targets."""
+        print("\n[KinBot Tool] scan_room() -> 360-degree sweep")
         if not self.vision:
             return "Vision module required to scan room."
 
-        found_targets = []
-        for _ in range(12):
-            self.turn("left", angle_deg=30, speed_pwm=100)
-            frame = self.vision.capture_frame()
-            for t in [TargetType.RED_CUBE, TargetType.YELLOW_BALL, TargetType.GREEN_BOTTLE, TargetType.DOCKING_STATION]:
-                det = self.detector.detect(frame, t)
-                if det["found"] and t.value not in found_targets:
-                    found_targets.append(t.value)
+        self._begin_motion_skill("SCAN_ROOM")
+        try:
+            self.express("CURIOUS", "curious")
+            found_targets = []
+            for _ in range(8):
+                if self.bridge.is_abort_requested():
+                    return "Room scan stopped."
+                self._turn_unlocked("left", angle_deg=45, speed_pwm=140)
+                frame = self.vision.capture_frame()
+                for t in [
+                    TargetType.RED_CUBE,
+                    TargetType.YELLOW_BALL,
+                    TargetType.GREEN_BOTTLE,
+                    TargetType.BLUE_BOX,
+                    TargetType.DOCKING_STATION,
+                ]:
+                    det = self.detector.detect(frame, t)
+                    if det["found"] and t.value not in found_targets:
+                        found_targets.append(t.value)
 
-        self.express("HAPPY", "happy")
-        report = f"Scan complete! Identified: {', '.join(found_targets) if found_targets else 'no clear landmarks'}."
-        print(f"[PookieBrain Report] {report}")
-        return report
+            self.express("HAPPY", "happy")
+            report = f"360-degree scan complete! Identified: {', '.join(found_targets) if found_targets else 'no clear landmarks'}."
+            print(f"[KinBot Report] {report}")
+            return report
+        finally:
+            self._end_motion_skill()
+
+    def switch_persona(self, persona_key: str) -> str:
+        """Switch active companion life-stage persona (ELDER_CARE, NURSERY, ADULT_FOCUS)."""
+        cfg = self.memory.set_persona(persona_key)
+        self.express(cfg["default_emotion"], "love")
+        if self.face and hasattr(self.face, "broadcast_thought"):
+            self._emit_thought(
+                {
+                    "persona": persona_key.upper(),
+                    "persona_display": cfg["display_name"],
+                    "spoken_response": cfg["greeting"],
+                    "recommended_action": "switch_persona",
+                    "model_used": "memory",
+                    "latency_ms": 0,
+                }
+            )
+        return f"Switched to {cfg['display_name']} mode. {cfg['greeting']}"
 
     # =========================================================================
-    # Natural Language Command Dispatcher
+    # Natural Language Command Dispatcher (Safe Regex + Multimodal VLM)
     # =========================================================================
 
     def execute_instruction(self, text: str) -> str:
         """
-        Interprets natural language voice/text commands and triggers physical AI tools.
-        Acts as the embodied agent's cognitive dispatcher.
+        Interprets voice/text commands with:
+          1. Instant zero-latency preemptive STOP (bypasses skill locks).
+          2. Safe word-boundary deterministic tools.
+          3. Multimodal Gemini VLM + Persistent Memory for open-ended family/care instructions.
         """
-        text = text.lower().strip()
-        print(f"\n[PookieBrain] 🎙️ Processing command: '{text}'")
+        text_clean = text.strip()
+        text_lower = text_clean.lower()
+        print(f"\n[KinBot] 🎙️ Processing command: '{text_clean}'")
 
-        # Check for named target objects first ("go to red cube", "find yellow ball", "dock")
-        target_type = TargetDetector.resolve_target(text)
-        if target_type is not None and any(verb in text for verb in ["go", "find", "reach", "approach", "drive to", "navigate", "to", "target", "dock"]):
-            return self.navigate_to_target(target_type.value)
+        # 1. CRITICAL: Instant Preemptive Stop (NEVER blocked by _skill_lock)
+        if re.search(r"\b(stop|halt|freeze|abort|cancel|emergency)\b", text_lower):
+            self.bridge.request_stop()
+            self.express("ALERT", "curious")
+            return "Halted immediately."
 
-        if any(w in text for w in ["circle", "drive in a circle", "spin circle"]):
+        # 2. Obstacle simulation triggers (for live stage safety stress test)
+        if re.search(r"\b(drop obstacle|spawn obstacle|place obstacle)\b", text_lower):
+            if hasattr(self.bridge, "spawn_obstacle_ahead") and self.bridge.spawn_obstacle_ahead():
+                self.express("ALERT", "curious")
+                return "Obstacle placed 42 cm directly ahead!"
+            return "Dynamic obstacle spawning is only available in simulation."
+
+        if re.search(r"\b(clear obstacle|remove obstacle)\b", text_lower):
+            if hasattr(self.bridge, "clear_obstacle") and self.bridge.clear_obstacle():
+                self.express("HAPPY", "happy")
+                return "Cleared obstacle from floor."
+            return "No obstacle to clear."
+
+        # 3. Life-stage persona switching
+        if re.search(r"\b(elder|elderly|elder care|amma mode|parent mode)\b", text_lower):
+            return self.switch_persona("ELDER_CARE")
+        if re.search(r"\b(nursery|baby mode|kids mode|kid mode)\b", text_lower):
+            return self.switch_persona("NURSERY")
+        if re.search(r"\b(focus mode|adult mode|work mode|desk mode)\b", text_lower):
+            return self.switch_persona("ADULT_FOCUS")
+
+        # 4. Deterministic fast-path commands (strict word boundaries)
+        if re.search(r"\b(circle|drive in a circle)\b", text_lower):
             return self.drive_circle()
-
-        elif any(w in text for w in ["square", "box pattern", "patrol square"]):
+        if re.search(r"\b(square|box pattern)\b", text_lower):
             return self.drive_square()
-
-        elif any(w in text for w in ["scan room", "survey room", "look around room", "find toys"]):
+        if re.search(r"\b(scan room|survey room|look around room)\b", text_lower):
             return self.scan_room()
-
-        elif any(w in text for w in ["dance", "celebrate", "spin", "party"]):
-            return self.dance()
-
-        elif any(w in text for w in ["approach", "go to object", "come close", "near"]):
-            return self.approach_object()
-
-        elif any(w in text for w in ["figure eight", "figure 8"]):
+        if re.search(r"\b(figure eight|figure 8)\b", text_lower):
             return self.figure_eight()
-
-        elif any(w in text for w in ["happy", "smile", "greet", "hello", "hi"]):
-            self.express("HAPPY", "happy")
-            return "I'm smiling and happy to see you and baby!"
-
-        elif any(w in text for w in ["love", "loving", "cute", "kiss", "sweet"]):
-            self.express("LOVING", "love")
-            return "Sending gentle love to baby! 💖"
-
-        elif any(w in text for w in ["sleep", "lullaby", "night", "soothe", "bedtime"]):
+        if re.search(r"\b(dance|celebrate|party)\b", text_lower):
+            return self.dance()
+        if re.search(r"\b(lullaby|bedtime|soothe)\b", text_lower):
             return self.sing_lullaby("brahms")
-
-        elif any(w in text for w in ["patrol", "guard", "scan", "explore", "check room"]):
+        if re.search(r"\b(patrol|guard|patrol room|patrol nursery)\b", text_lower):
             return self.patrol_nursery(cycles=2)
 
-        elif any(w in text for w in ["forward", "come here", "drive", "move"]):
-            ok = self.drive("forward", speed_pwm=140, duration_s=1.2)
-            return "Moved forward." if ok else "Stopped due to nearby obstacle."
+        # Direct target servoing when an explicit nav verb + whole-word target appear
+        target_type = TargetDetector.resolve_target(text_lower)
+        if target_type is not None and re.search(
+            r"\b(go|find|reach|approach|drive|navigate|dock|fetch|get|return)\b", text_lower
+        ):
+            return self.navigate_to_target(target_type.value)
 
-        elif any(w in text for w in ["backward", "back up", "reverse"]):
+        if re.search(r"^(forward|move forward|drive forward)$", text_lower):
+            ok = self.drive("forward", speed_pwm=140, duration_s=1.2)
+            return "Moved forward safely." if ok else "Stopped due to nearby obstacle (<20 cm)."
+        if re.search(r"\b(backward|back up|reverse)\b", text_lower):
             self.drive("backward", speed_pwm=130, duration_s=1.0)
             return "Backed up gently."
-
-        elif any(w in text for w in ["turn left", "left"]):
+        if re.search(r"\b(turn left|left)\b", text_lower) and "right" not in text_lower:
             self.turn("left", angle_deg=45)
             return "Turned left."
-
-        elif any(w in text for w in ["turn right", "right"]):
+        if re.search(r"\b(turn right|right)\b", text_lower) and "left" not in text_lower:
             self.turn("right", angle_deg=45)
             return "Turned right."
+        if re.search(r"^(approach|approach object|come close)$", text_lower):
+            return self.approach_object()
+        if re.search(r"^(happy|smile|greet|hello|hi)$", text_lower):
+            self.express("HAPPY", "happy")
+            return self.memory.get_persona_config()["greeting"]
+        if re.search(r"^(love|loving|kiss)$", text_lower):
+            self.express("LOVING", "love")
+            return "Sending warm care and love!"
 
-        elif any(w in text for w in ["look", "see", "inspect", "camera", "what do you see", "describe"]):
-            if self.vision:
-                frame = self.vision.capture_frame()
-                plan = self.vlm.analyze_and_plan(frame, user_prompt=text)
-                self.express(plan.get("emotion", "HAPPY"))
-                spoken = plan.get("spoken_response", plan.get("scene_description", "All clear!"))
-                if self.face:
-                    self.face.send_response(spoken)
-                if plan.get("recommended_action") == "approach" and plan.get("action_target"):
-                    self.navigate_to_target(plan["action_target"])
-                return spoken
-            analysis = self.inspect_scene()
-            dist = analysis.get("obstacle_distance_cm", "clear")
-            return f"I see the nursery area. Forward obstacle distance is {dist} cm."
+        # 5. Multimodal VLM Brain (Gemini 4 + Persistent Memory + Embodied Action)
+        if self.vision:
+            self.bridge.set_active_skill("VLM_CHAT")
+            frame = self.vision.capture_frame()
+            pose = self.bridge.get_pose()
+            sonar_m = self.bridge.get_sonar_distance()
+            plan = self.vlm.analyze_and_plan(frame, user_prompt=text_clean, pose=pose, sonar_m=sonar_m)
 
-        elif any(w in text for w in ["stop", "halt", "stay", "freeze"]):
-            self.bridge.stop()
-            self.express("NEUTRAL")
-            return "Halted."
+            latency_ms = plan.get("latency_ms", 0)
+            self.bridge.set_active_skill("VLM_CHAT", vlm_latency_ms=latency_ms)
 
-        else:
-            self.express("CURIOUS", "curious")
-            return f"I'm listening! (Understood: '{text}')"
+            emotion = plan.get("emotion", "HAPPY")
+            spoken = plan.get("spoken_response", plan.get("scene_description", "All clear!"))
+            action = plan.get("recommended_action", "idle")
+            target = plan.get("action_target")
+            coords = plan.get("target_coords")
+            note = plan.get("memory_note") or ""
+
+            self.express(emotion)
+            self._emit_thought(
+                {
+                    "persona": self.memory.get_persona(),
+                    "persona_display": self.memory.get_persona_config()["display_name"],
+                    "user": text_clean,
+                    "scene_description": plan.get("scene_description", ""),
+                    "detected_objects": plan.get("detected_objects", []),
+                    "recommended_action": action,
+                    "action_target": target,
+                    "spoken_response": spoken,
+                    "model_used": plan.get("model_used", "local"),
+                    "latency_ms": latency_ms,
+                }
+            )
+            self.memory.add_event(text_clean, action, note or spoken)
+            if self.face:
+                self.face.send_response(spoken)
+
+            # Execute embodied physical skill recommended by VLM
+            if action == "dock":
+                nav_res = self.navigate_to_target("docking_station")
+                return f"{spoken} ({nav_res})"
+            if action == "approach_target" and target:
+                nav_res = self.navigate_to_target(target)
+                return f"{spoken} ({nav_res})"
+            if action in ("navigate_waypoint", "check_in") and coords and len(coords) >= 2:
+                curr_x, curr_y, _ = self.bridge.get_pose()
+                wp = [(round(curr_x, 3), round(curr_y, 3)), (float(coords[0]), float(coords[1]))]
+                path_res = self.follow_drawn_path(wp)
+                return f"{spoken} ({path_res})"
+            if action == "lullaby":
+                self.sing_lullaby("brahms")
+            elif action == "dance":
+                self.dance()
+            elif action == "patrol":
+                self.patrol_nursery(cycles=2)
+
+            self.bridge.set_active_skill("IDLE")
+            return spoken
+
+        analysis = self.inspect_scene()
+        dist = analysis.get("obstacle_distance_cm", "clear")
+        return f"Room looks safe. Forward obstacle distance is {dist} cm."

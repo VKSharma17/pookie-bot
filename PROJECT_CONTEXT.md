@@ -3,8 +3,8 @@
 > **Single Source of Truth for Antigravity Projects**  
 > **Project Directory**: `d:\VKS\SelfMade\PookieBot`  
 > **Git Repository**: [https://github.com/VKSharma17/pookie-bot](https://github.com/VKSharma17/pookie-bot) (`main` branch)  
-> **Last Updated**: November 25, 2026  
-> **Dedication**: A DIY modern Physical AI mobile social robot companion for a newborn baby girl (1 month old).
+> **Last Updated**: December 1, 2026 (`12:15 IST`)  
+> **Dedication / Vision**: Modular Physical AI home companion — transient-body robotics starting with an Elder Care check-in wedge and adapting across Nursery & Adult Focus life-stage personas.
 
 ---
 
@@ -61,24 +61,29 @@ d:\VKS\SelfMade\PookieBot\
 ├── run_pookiebot.py              # Master executable application (--gui, --interactive, --test, --mode sim|real)
 │
 ├── core/                         # Core Python modules (1:1 Sim-to-Real parity)
-│   ├── __init__.py               # Package exports
+│   ├── __init__.py               # Lazy package exports
+│   ├── env_utils.py              # Zero-dependency local .env loader
 │   ├── hal.py                    # Hardware Abstraction Layer (SimRobotBridge & RealRobotBridge)
-│   ├── face_bridge.py            # WebSocket bridge for animated face, audio, and mini-map
+│   ├── face_bridge.py            # WebSocket + HTTP server for animated face & stage HUD
 │   ├── vision.py                 # Vision pipeline (MuJoCo offscreen renderer & OpenCV capture)
-│   ├── agent_brain.py            # Embodied Cognitive Mind (tool-calling & natural language dispatcher)
+│   ├── agent_brain.py            # Embodied Cognitive Mind (preemption, tool-calling & VLM dispatch)
 │   ├── visual_servoing.py        # Image-Based Visual Servoing (IBVS) & Color/ArUco Target Tracking
 │   ├── path_follower.py          # Pure Pursuit path tracker for user-drawn 2D trajectories
-│   └── vlm_agent.py              # Multimodal Gemini VLM reasoning with local perception fallback
+│   ├── memory.py                 # Persistent JSON family profile, reminders & life-stage personas
+│   └── vlm_agent.py              # Multimodal Gemini VLM reasoning with free-tier fallback & local CV fallback
 │
 ├── simulation/                   # MuJoCo 4.0 Digital Twin
 │   ├── models/
-│   │   ├── pookiebot.xml         # Calibrated MJCF physics model (nursery, crib, targets, robot)
+│   │   ├── kinbot_home.xml       # Calibrated living-room home world (sofa, crib, dock, targets, 1.21 kg base)
+│   │   ├── pookiebot.xml         # Original nursery crib & play world
 │   │   └── assets/               # Generated ArUco marker textures (aruco_0..3.png)
 │   ├── pookie_sim.py             # Standalone GLFW physics viewer & keyboard teleop
-│   └── record_demo.py            # Offscreen 1280x720 MP4 showcase video generator
+│   ├── record_demo.py            # Offscreen 1280x720 MP4 showcase video generator
+│   └── record_pitch_video.py     # Annotated 1280x720 Proof-of-Motion showcase generator (kinbot_pitch_60s.mp4)
 │
-├── web/                          # Expressive Animated Face & Web Controller
-│   └── face.html                 # Disney-style procedural animated eye canvas + 2D Nursery Mini-Map
+├── web/                          # Expressive Animated Face & Stage Controller
+│   ├── face.html                 # Fullscreen HTML5 procedural eye canvas, TTS/STT & 2D Mini-Map
+│   └── stage.html                # Live Stage Projector Dashboard (3D view, camera PIP, Mini-Map, VLM & HAL telemetry)
 │
 └── docs/                         # In-depth architectural & learning guides
     ├── LEARNING_LOG_AND_GUIDE.md # Live learning master log with 8 interactive labs
@@ -142,3 +147,26 @@ All test suites and video recorders pass with 100% success:
    - Voice trigger activation / wake-word ("Hey Pookie").
    - Lullaby nightlight mode (dimmed warm screen eyes playing gentle Brahms lullaby).
    - Audio cry detection reflex (alerting parents and driving toward the crib).
+
+---
+
+## 8. Timestamped Milestone & Checkpoint Log
+
+### Checkpoint `v0.2-baseline` — `2026-12-01 12:15 IST` (Pre-Submission Baseline Snapshot)
+* **Architecture & Feature State:**
+  * Added `simulation/models/kinbot_home.xml` living-room environment (Living Room Sofa/Amma zone, Coffee Table, Baby Crib, ArUco Charging Dock, Water Bottle, Red Pillbox Cube, Yellow Ball, Blue Box, Dynamic Spawnable Obstacle).
+  * Added `core/memory.py` (`CompanionMemory`) with persistent family profile (`data/kinbot_memory.json`, gitignored) and 3 life-stage personas (`ELDER_CARE`, `NURSERY`, `ADULT_FOCUS`) adjusting warmth, speed scaling (`0.85`, `0.80`, `1.0`), and greetings.
+  * Added `core/env_utils.py` and updated `core/vlm_agent.py` with structured JSON planning and free-tier Gemini fallback chain (`gemini-3.6-flash` -> `gemini-3.1-flash-lite` -> `gemini-3.5-flash` -> `gemini-3.5-flash-lite` -> `gemini-4-hydrogen` + local OpenCV fallback).
+  * Added `web/stage.html` Stage Projector Dashboard and expanded `web/face.html` + `core/face_bridge.py` + `run_pookiebot.py` (`--scene home|nursery`, `--persona`, HTTP + WebSocket serving on `8080`/`8765`, live HUD telemetry, obstacle spawn/clear triggers).
+  * Added `simulation/record_pitch_video.py` generating `kinbot_pitch_60s.mp4` (gitignored media artifact).
+* **Verified Test Run (`2026-12-01 12:13 IST`):**
+  * `.\.venv\Scripts\python.exe run_pookiebot.py --test` passed **11 / 11 integration checks** cleanly:
+    * Step 4: Safe word-boundary STOP (`"stop, baby is tired"` halted without false trigger).
+    * Step 5: Persona switch (`NURSERY` <-> `ELDER_CARE`).
+    * Step 6: Dynamic `<20 cm` HAL E-STOP (`ok_drive=False`, `sonar=20.0 cm`, `hal=<20cm E-STOP`).
+    * Step 7: Preemptive voice `'stop'` aborted active Pure Pursuit in `0.2 ms`.
+    * Step 8: Closed-loop `0.6 m` square completed in `669` steps.
+    * Step 9: Closed-loop ArUco auto-docking stopped at `21.8 cm`.
+    * Step 10: Calibrated `90°` turn measured `87.9°`.
+    * Step 11: Multimodal VLM + memory check-in fell back cleanly from `gemini-3.6-flash` (`504 DEADLINE_EXCEEDED`) to `gemini-3.1-flash-lite` (`13,295 ms`, `check_in` plan).
+* **Open Decisions Before Final Gate-1 Push:** Brand confirmation (`KinBot` vs clean non-colliding alternative), live spatial landmark/relay/remote-teleop delta scope for the 1–2 hour backup sprint, and GitHub Pages (`docs/index.html`) deployment.

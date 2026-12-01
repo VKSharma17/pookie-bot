@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KinBot Proof-of-Motion Stage Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #060913;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 48px 1fr 78px;
+      gap: 10px;
+      padding: 10px 14px;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      padding: 0 16px;
+    }
+
+    .brand { font-weight: 700; font-size: 15px; letter-spacing: 0.03em; color: #f8fafc; }
+    .brand span { color: #38bdf8; }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sim-stage {
+      flex: 1;
+      position: relative;
+      background: #02040a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    #overview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .pip-box {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 240px;
+      height: 180px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #38bdf8;
+      background: #050811;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    }
+
+    .pip-label {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(2, 6, 23, 0.82);
+      color: #38bdf8;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    #eye-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .side-col {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    #map-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px;
+      gap: 6px;
+    }
+
+    #map-canvas {
+      background: #090d1a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .thought-body {
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kv { background: rgba(2, 6, 23, 0.65); border-radius: 8px; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.06); }
+    .kv b { color: #38bdf8; font-size: 11px; text-transform: uppercase; display: block; margin-bottom: 2px; }
+
+    footer {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .telemetry-bar {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .hal-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.22);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.5);
+    }
+
+    .hal-badge.estop {
+      background: rgba(239, 68, 68, 0.9);
+      color: #ffffff;
+      border-color: #fca5a5;
+    }
+
+    .controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f1f5f9;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #38bdf8; color: #020617; }
+    .btn-warn { background: rgba(245, 158, 11, 0.25); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+    .btn-stop { background: rgba(239, 68, 68, 0.35); border-color: rgba(248, 113, 113, 0.65); color: #fecaca; }
+
+    input[type=text] {
+      flex: 1;
+      min-width: 180px;
+      background: #020617;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">KinBot <span>Robotics</span> &bull; MuJoCo 4.0 Digital Twin &amp; OpenBot HAL Stage</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="pill" id="persona-pill">PERSONA: ELDER CARE (AMMA)</span>
+      <span class="pill" id="conn-pill">CONNECTING...</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="card-title">
+        <span>3D Home Environment (MuJoCo 4.0.1 • 1.21 kg • ±0.4 Nm)</span>
+        <span id="pose-label">Pose: (0.00, 0.00, 0.00)</span>
+      </div>
+      <div class="sim-stage">
+        <img id="overview-img" alt="MuJoCo 3D Room Stream" />
+        <div class="pip-box">
+          <div class="pip-label">PHONE CAMERA (IBVS / ArUco)</div>
+          <img id="eye-img" alt="Onboard Robot Camera" />
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="card">
+        <div class="card-title">
+          <span>2D Room Mini-Map (Draw Path)</span>
+          <div>
+            <button class="btn" onclick="sendDrawnPath()">🚀 Go</button>
+            <button class="btn" onclick="clearDrawnPath()">🧹</button>
+          </div>
+        </div>
+        <div id="map-wrap">
+          <canvas id="map-canvas" width="270" height="240"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Multimodal VLM Mind &amp; Memory</span>
+          <span id="vlm-meta">ready</span>
+        </div>
+        <div class="thought-body">
+          <div class="kv"><b>Active Reminders (Memory)</b>Amma: Drink warm water &bull; Evening BP med 7:00 PM</div>
+          <div class="kv"><b>Scene &amp; Reasoning</b><span id="thought-scene">Waiting for voice or map command...</span></div>
+          <div class="kv"><b>Spoken / Action Plan</b><span id="thought-speech">Ready to assist Amma and the family.</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="telemetry-bar">
+      <span>Serial TX: <strong id="tx-val" style="color:#38bdf8">c0,0</strong></span>
+      <span>Serial RX: <strong id="rx-val" style="color:#a7f3d0">sCLEAR</strong></span>
+      <span>HAL State: <span id="hal-val" class="hal-badge">SAFE</span></span>
+      <span>Active Skill: <strong id="skill-val" style="color:#facc15">IDLE</strong></span>
+      <span>Latency: <strong id="lat-val">0 ms</strong></span>
+    </div>
+    <div class="controls">
+      <button class="btn" onclick="sendCmd('KinBot, go check on Mom in the living room and remind her to drink water')">💊 Check on Amma</button>
+      <button class="btn" onclick="sendCmd('go back to dock')">⚡ ArUco Auto-Dock</button>
+      <button class="btn btn-warn" onclick="sendMsg({type:'drop_obstacle'})">🚧 Drop Obstacle</button>
+      <button class="btn" onclick="sendMsg({type:'clear_obstacle'})">🔄 Clear Obstacle</button>
+      <button class="btn" onclick="cyclePersona()">👤 Switch Persona</button>
+      <button class="btn btn-stop" onclick="sendCmd('stop')">🛑 STOP (Preempt)</button>
+      <input id="stage-input" type="text" placeholder="Type natural command for KinBot..." onkeydown="if(event.key==='Enter') sendStageText()" />
+      <button class="btn" onclick="sendStageText()">Send</button>
+    </div>
+  </footer>
+
+  <script>
+    const overviewImg = document.getElementById('overview-img');
+    const eyeImg = document.getElementById('eye-img');
+    const connPill = document.getElementById('conn-pill');
+    const personaPill = document.getElementById('persona-pill');
+    const poseLabel = document.getElementById('pose-label');
+    const txVal = document.getElementById('tx-val');
+    const rxVal = document.getElementById('rx-val');
+    const halVal = document.getElementById('hal-val');
+    const skillVal = document.getElementById('skill-val');
+    const latVal = document.getElementById('lat-val');
+    const vlmMeta = document.getElementById('vlm-meta');
+    const thoughtScene = document.getElementById('thought-scene');
+    const thoughtSpeech = document.getElementById('thought-speech');
+    const stageInput = document.getElementById('stage-input');
+
+    const mapCanvas = document.getElementById('map-canvas');
+    const mapCtx = mapCanvas.getContext('2d');
+    const PPM = 40.0;
+    const ORIGIN_X = 135;
+    const ORIGIN_Y = 125;
+
+    let ws = null;
+    let isDrawing = false;
+    let drawnWaypoints = [];
+    let robotPose = [0, 0, 0];
+    const PERSONAS = ['ELDER_CARE', 'NURSERY', 'ADULT_FOCUS'];
+    let pIdx = 0;
+
+    function connectWS() {
+      const host = window.location.hostname || 'localhost';
+      ws = new WebSocket(`ws://${host}:8765`);
+      ws.onopen = () => {
+        connPill.innerText = '● LIVE STAGE SYNCED';
+        connPill.style.color = '#4ade80';
+        ws.send(JSON.stringify({ type: 'client_role', role: 'stage' }));
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'frames') {
+            if (msg.overview) overviewImg.src = 'data:image/jpeg;base64,' + msg.overview;
+            if (msg.eye) eyeImg.src = 'data:image/jpeg;base64,' + msg.eye;
+          } else if (msg.type === 'telemetry' && msg.telemetry) {
+            const t = msg.telemetry;
+            txVal.innerText = t.tx_packet || 'c0,0';
+            rxVal.innerText = t.rx_packet || 'sCLEAR';
+            const hal = t.hal_state || 'SAFE';
+            halVal.innerText = hal;
+            halVal.classList.toggle('estop', hal !== 'SAFE');
+            skillVal.innerText = t.active_skill || 'IDLE';
+            latVal.innerText = (t.vlm_latency_ms || 0) + ' ms';
+            if (t.pose) {
+              robotPose = t.pose;
+              poseLabel.innerText = `Pose: (${t.pose[0].toFixed(2)}, ${t.pose[1].toFixed(2)}, ${t.pose[2].toFixed(2)} rad)`;
+              drawMiniMap();
+            }
+          } else if (msg.type === 'thought' && msg.thought) {
+            const th = msg.thought;
+            if (th.persona_display) personaPill.innerText = 'PERSONA: ' + th.persona_display.toUpperCase();
+            if (th.scene_description) thoughtScene.innerText = th.scene_description;
+            if (th.spoken_response) {
+              const act = th.recommended_action ? ` [${th.recommended_action}]` : '';
+              thoughtSpeech.innerText = `"${th.spoken_response}"${act}`;
+            }
+            if (th.model_used) vlmMeta.innerText = `${th.model_used} (${th.latency_ms || 0} ms)`;
+          } else if (msg.type === 'response' && msg.text) {
+            thoughtSpeech.innerText = msg.text;
+          }
+        } catch (e) {}
+      };
+      ws.onclose = () => {
+        connPill.innerText = '○ RECONNECTING...';
+        connPill.style.color = '#f87171';
+        setTimeout(connectWS, 2000);
+      };
+    }
+    connectWS();
+
+    function sendMsg(obj) {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    }
+    function sendCmd(cmd) {
+      sendMsg({ type: 'robot_command', cmd });
+    }
+    function sendStageText() {
+      const txt = stageInput.value.trim();
+      if (!txt) return;
+      stageInput.value = '';
+      sendCmd(txt);
+    }
+    function cyclePersona() {
+      pIdx = (pIdx + 1) % PERSONAS.length;
+      sendMsg({ type: 'set_persona', persona: PERSONAS[pIdx] });
+    }
+
+    function worldToCanvas(x, y) { return { x: ORIGIN_X - y * PPM, y: ORIGIN_Y - x * PPM }; }
+    function canvasToWorld(px, py) {
+      return [Math.round(((ORIGIN_Y - py) / PPM) * 100) / 100, Math.round(((ORIGIN_X - px) / PPM) * 100) / 100];
+    }
+    function clearDrawnPath() { drawnWaypoints = []; drawMiniMap(); }
+    function sendDrawnPath() {
+      if (drawnWaypoints.length >= 2) sendMsg({ type: 'follow_path', waypoints: drawnWaypoints });
+    }
+
+    mapCanvas.addEventListener('pointerdown', (e) => {
+      isDrawing = true;
+      const r = mapCanvas.getBoundingClientRect();
+      drawnWaypoints = [canvasToWorld(e.clientX - r.left, e.clientY - r.top)];
+      drawMiniMap();
+    });
+    mapCanvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const r = mapCanvas.getBoundingClientRect();
+      const pt = canvasToWorld(e.clientX - r.left, e.clientY - r.top);
+      const last = drawnWaypoints[drawnWaypoints.length - 1];
+      if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 0.10) {
+        drawnWaypoints.push(pt);
+        drawMiniMap();
+      }
+    });
+    window.addEventListener('pointerup', () => { isDrawing = false; });
+
+    function drawMiniMap() {
+      mapCtx.clearRect(0, 0, 270, 240);
+      mapCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+      for (let m = -3; m <= 3; m += 0.5) {
+        const p1 = worldToCanvas(m, 0);
+        mapCtx.beginPath(); mapCtx.moveTo(0, p1.y); mapCtx.lineTo(270, p1.y); mapCtx.stroke();
+        const p2 = worldToCanvas(0, m);
+        mapCtx.beginPath(); mapCtx.moveTo(p2.x, 0); mapCtx.lineTo(p2.x, 240); mapCtx.stroke();
+      }
+
+      const landmarks = [
+        { name: "Sofa/Amma", x: 1.35, y: 1.45, color: "#38bdf8", w: 22, h: 30 },
+        { name: "Water", x: 0.80, y: 0.85, color: "#22c55e", r: 5 },
+        { name: "Meds", x: 1.55, y: 0.58, color: "#ef4444", w: 8, h: 8 },
+        { name: "Dock", x: 2.20, y: 0.0, color: "#f8fafc", w: 8, h: 16 }
+      ];
+      for (const lm of landmarks) {
+        const c = worldToCanvas(lm.x, lm.y);
+        mapCtx.fillStyle = lm.color;
+        if (lm.r) { mapCtx.beginPath(); mapCtx.arc(c.x, c.y, lm.r, 0, Math.PI * 2); mapCtx.fill(); }
+        else { mapCtx.fillRect(c.x - lm.w/2, c.y - lm.h/2, lm.w, lm.h); }
+        mapCtx.fillStyle = 'rgba(255,255,255,0.75)';
+        mapCtx.font = '9px sans-serif';
+        mapCtx.fillText(lm.name, c.x - 12, c.y - 8);
+      }
+
+      if (drawnWaypoints.length > 0) {
+        mapCtx.strokeStyle = '#4ade80';
+        mapCtx.lineWidth = 2.5;
+        mapCtx.setLineDash([4, 4]);
+        mapCtx.beginPath();
+        drawnWaypoints.forEach((p, i) => {
+          const wp = worldToCanvas(p[0], p[1]);
+          if (i === 0) mapCtx.moveTo(wp.x, wp.y); else mapCtx.lineTo(wp.x, wp.y);
+        });
+        mapCtx.stroke();
+        mapCtx.setLineDash([]);
+      }
+
+      const bot = worldToCanvas(robotPose[0], robotPose[1]);
+      const yaw = robotPose[2];
+      mapCtx.fillStyle = '#38bdf8';
+      mapCtx.beginPath(); mapCtx.arc(bot.x, bot.y, 5, 0, Math.PI * 2); mapCtx.fill();
+      mapCtx.strokeStyle = '#ffffff';
+      mapCtx.lineWidth = 2;
+      mapCtx.beginPath();
+      mapCtx.moveTo(bot.x, bot.y);
+      mapCtx.lineTo(bot.x - Math.sin(yaw) * 12, bot.y - Math.cos(yaw) * 12);
+      mapCtx.stroke();
+    }
+    drawMiniMap();
+  </script>
+</body>
+</html>

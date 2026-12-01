@@ -1,0 +1,223 @@
+<mujoco model="kinbot_home">
+  <compiler angle="degree" coordinate="local" meshdir="assets"/>
+  <option gravity="0 0 -9.81" timestep="0.005" integrator="implicitfast" cone="elliptic"/>
+
+  <visual>
+    <headlight ambient="0.45 0.45 0.45" diffuse="0.85 0.85 0.85" specular="0.15 0.15 0.15"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global offwidth="1280" offheight="720"/>
+  </visual>
+
+  <default>
+    <geom solref="0.01 1" solimp="0.9 0.95 0.001 0.5 2"/>
+    <default class="chassis_visual">
+      <geom type="box" contype="0" conaffinity="0" group="2" material="chassis_mat" mass="0.05"/>
+    </default>
+    <default class="chassis_collision">
+      <geom type="box" contype="1" conaffinity="1" group="0" friction="0.5 0.005 0.0001" mass="0.2"/>
+    </default>
+    <default class="wheel_geom">
+      <geom type="cylinder" size="0.033 0.012" contype="1" conaffinity="1" friction="0.7 0.005 0.0001" material="wheel_mat" mass="0.04"/>
+    </default>
+    <default class="motor_actuator">
+      <velocity kv="5" ctrlrange="-15 15" forcerange="-0.4 0.4"/>
+    </default>
+  </default>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.35 0.55 0.78" rgb2="0.88 0.90 0.94" width="512" height="512"/>
+    <texture name="floor_tex" type="2d" builtin="checker" rgb1="0.90 0.86 0.80" rgb2="0.82 0.77 0.70" width="512" height="512" mark="cross" markrgb="0.72 0.67 0.60"/>
+    <material name="floor_mat" texture="floor_tex" texrepeat="6 6" reflectance="0.06"/>
+
+    <material name="chassis_mat" rgba="0.96 0.94 0.92 1.0" specular="0.3" shininess="0.4"/>
+    <material name="accent_mat" rgba="0.18 0.72 0.82 1.0" specular="0.5" shininess="0.6"/>
+    <material name="wheel_mat" rgba="0.16 0.16 0.16 1.0" specular="0.1" shininess="0.1"/>
+    <material name="battery_mat" rgba="0.14 0.14 0.14 1.0"/>
+    <material name="phone_body_mat" rgba="0.12 0.12 0.14 1.0" specular="0.6" shininess="0.8"/>
+    <material name="phone_screen_mat" rgba="0.08 0.12 0.22 1.0" emission="0.3" specular="0.8" shininess="0.9"/>
+    <material name="eye_glow_mat" rgba="0.25 0.88 0.95 1.0" emission="0.8"/>
+    <material name="sensor_mat" rgba="0.2 0.2 0.2 1.0"/>
+
+    <!-- Living Room & Home Materials -->
+    <material name="rug_mat" rgba="0.88 0.84 0.76 1.0" specular="0.05"/>
+    <material name="sofa_mat" rgba="0.22 0.44 0.62 1.0" specular="0.2"/>
+    <material name="cushion_mat" rgba="0.92 0.62 0.34 1.0" specular="0.1"/>
+    <material name="wood_mat" rgba="0.65 0.46 0.30 1.0" specular="0.3"/>
+    <material name="crib_wood_mat" rgba="0.82 0.68 0.52 1.0" specular="0.3"/>
+    <material name="crib_mattress_mat" rgba="0.98 0.98 0.98 1.0" specular="0.2"/>
+    <material name="marker_black_mat" rgba="0.06 0.06 0.08 1.0"/>
+    <material name="obstacle_mat" rgba="0.92 0.42 0.16 1.0" specular="0.3"/>
+
+    <!-- ArUco Fiducial Marker Asset -->
+    <texture name="aruco_tex" type="2d" file="assets/aruco_0.png"/>
+    <material name="aruco_mat" texture="aruco_tex" texrepeat="1 1"/>
+
+    <!-- Distinct Home & Care Target Objects -->
+    <material name="red_cube_mat" rgba="0.92 0.18 0.18 1.0" specular="0.5" shininess="0.6"/>
+    <material name="yellow_ball_mat" rgba="0.98 0.82 0.12 1.0" specular="0.6" shininess="0.7"/>
+    <material name="green_bottle_mat" rgba="0.15 0.82 0.28 1.0" specular="0.5" shininess="0.5"/>
+    <material name="blue_box_mat" rgba="0.18 0.52 0.92 1.0" specular="0.5" shininess="0.6"/>
+  </asset>
+
+  <worldbody>
+    <!-- Lighting: Warm Living Room Daylight -->
+    <light directional="true" pos="0 0 4" dir="0 0 -1" diffuse="0.82 0.82 0.80" specular="0.2 0.2 0.2"/>
+    <light directional="false" pos="2 2 3" diffuse="0.55 0.52 0.48"/>
+    <light directional="false" pos="-2 -1 2.5" diffuse="0.35 0.35 0.40"/>
+
+    <!-- Stage Overview Camera (High-angle 3/4 view of living room) -->
+    <camera name="stage_overview" pos="-1.35 -1.65 1.85" xyaxes="0.64 -0.77 0 0.39 0.32 0.86" fovy="58"/>
+
+    <!-- Floor -->
+    <geom name="floor" type="plane" size="12 12 0.1" material="floor_mat" contype="1" conaffinity="1"/>
+
+    <!-- Living Room Woven Area Rug -->
+    <geom name="living_rug" type="box" size="1.15 0.95 0.002" pos="0.75 0.05 0.001" material="rug_mat" contype="0" conaffinity="0"/>
+
+    <!-- Room Boundary Walls -->
+    <geom name="wall_north" type="box" pos="0 3.0 0.22" size="3.2 0.05 0.22" rgba="0.88 0.86 0.82 0.65" contype="1" conaffinity="1"/>
+    <geom name="wall_south" type="box" pos="0 -3.0 0.22" size="3.2 0.05 0.22" rgba="0.88 0.86 0.82 0.65" contype="1" conaffinity="1"/>
+    <geom name="wall_east" type="box" pos="3.0 0 0.22" size="0.05 3.0 0.22" rgba="0.88 0.86 0.82 0.65" contype="1" conaffinity="1"/>
+    <geom name="wall_west" type="box" pos="-3.0 0 0.22" size="0.05 3.0 0.22" rgba="0.88 0.86 0.82 0.65" contype="1" conaffinity="1"/>
+
+    <!-- ======================================================== -->
+    <!-- LIVING ROOM SOFA ZONE (Amma / Elder Care Lounge)         -->
+    <!-- ======================================================== -->
+    <body name="living_room_sofa" pos="1.35 1.45 0">
+      <!-- Sofa Seat Base -->
+      <geom type="box" size="0.65 0.32 0.16" pos="0 0 0.16" material="sofa_mat" contype="1" conaffinity="1"/>
+      <!-- Sofa Backrest -->
+      <geom type="box" size="0.65 0.08 0.32" pos="0 0.28 0.32" material="sofa_mat" contype="1" conaffinity="1"/>
+      <!-- Armrests -->
+      <geom type="box" size="0.08 0.34 0.24" pos="-0.60 0 0.24" material="sofa_mat" contype="1" conaffinity="1"/>
+      <geom type="box" size="0.08 0.34 0.24" pos="0.60 0 0.24" material="sofa_mat" contype="1" conaffinity="1"/>
+      <!-- Warm Accent Pillows -->
+      <geom type="box" size="0.14 0.06 0.12" pos="-0.32 0.14 0.34" euler="-15 0 10" material="cushion_mat" contype="0" conaffinity="0"/>
+      <geom type="box" size="0.14 0.06 0.12" pos="0.32 0.14 0.34" euler="-15 0 -10" material="cushion_mat" contype="0" conaffinity="0"/>
+      <!-- Side Coffee Table next to Sofa -->
+      <geom type="cylinder" size="0.22 0.14" pos="-0.92 -0.15 0.14" material="wood_mat" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- Nursery Crib (Secondary Room Corner) -->
+    <body name="baby_crib" pos="-1.75 2.0 0.2">
+      <geom type="box" size="0.55 0.32 0.08" pos="0 0 0.12" material="crib_mattress_mat" contype="1" conaffinity="1"/>
+      <geom type="box" size="0.57 0.02 0.20" pos="0 0.33 0.20" material="crib_wood_mat" contype="1" conaffinity="1"/>
+      <geom type="box" size="0.57 0.02 0.20" pos="0 -0.33 0.20" material="crib_wood_mat" contype="1" conaffinity="1"/>
+      <geom type="box" size="0.02 0.33 0.20" pos="0.56 0 0.20" material="crib_wood_mat" contype="1" conaffinity="1"/>
+      <geom type="box" size="0.02 0.33 0.20" pos="-0.56 0 0.20" material="crib_wood_mat" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- ======================================================== -->
+    <!-- ARUCO CHARGING DOCKING STATION (Open East Wall Lane)     -->
+    <!-- ======================================================== -->
+    <body name="docking_station" pos="2.20 0.0 0.16">
+      <!-- Dock Base Pad -->
+      <geom type="box" size="0.16 0.22 0.004" pos="-0.12 0 -0.156" rgba="0.15 0.22 0.28 1" contype="0" conaffinity="0"/>
+      <!-- Dock Backplane -->
+      <geom type="box" size="0.05 0.22 0.16" material="marker_black_mat" contype="1" conaffinity="1"/>
+      <!-- Calibrated 14x14cm ArUco Marker ID 0 at z=0.105m (stays in FOV down to 18cm) -->
+      <geom type="box" size="0.005 0.07 0.07" pos="-0.052 0 -0.055" material="aruco_mat" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- ======================================================== -->
+    <!-- DISTINCT INTERACTIVE TARGET OBJECTS                      -->
+    <!-- ======================================================== -->
+    <!-- 1. Red Pillbox / Toy Cube (clear of center dock corridor) -->
+    <body name="toy_block" pos="1.55 0.58 0.05">
+      <joint type="free" damping="0.08"/>
+      <geom name="geom_red_cube" type="box" size="0.05 0.05 0.05" material="red_cube_mat" mass="0.15" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- 2. Green Water Bottle (near Living Room Sofa) -->
+    <body name="green_bottle" pos="0.80 0.85 0.07">
+      <joint type="free" damping="0.08"/>
+      <geom name="geom_green_bottle" type="cylinder" size="0.038 0.07" material="green_bottle_mat" mass="0.14" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- 3. Yellow Play Ball -->
+    <body name="toy_ball" pos="1.05 -0.85 0.055">
+      <joint type="free" damping="0.05"/>
+      <geom name="geom_yellow_ball" type="sphere" size="0.055" material="yellow_ball_mat" mass="0.10" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- 4. Blue Ottoman / Living Room Marker Box -->
+    <body name="blue_box" pos="-0.75 -1.10 0.08">
+      <joint type="free" damping="0.08"/>
+      <geom name="geom_blue_box" type="box" size="0.12 0.10 0.08" material="blue_box_mat" mass="0.30" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- 5. Dynamic Spawnable Obstacle (parked behind stage camera until spawned) -->
+    <body name="dynamic_obstacle" pos="-8.0 -8.0 0.14">
+      <joint type="free" damping="0.4"/>
+      <geom name="geom_dynamic_obstacle" type="box" size="0.10 0.14 0.14" material="obstacle_mat" mass="3.0" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- ======================================================== -->
+    <!-- KINBOT / POOKIEBOT: MOBILE SOCIAL ROBOT EMBODIMENT       -->
+    <!-- ======================================================== -->
+    <body name="pookiebot" pos="0 0 0.035">
+      <freejoint name="root"/>
+
+      <!-- Low-Mounted Heavy Battery Pack -->
+      <geom name="battery_ballast" type="box" size="0.06 0.04 0.008" pos="0 0 0.005" material="battery_mat" mass="0.6" contype="0" conaffinity="0"/>
+
+      <!-- Main Chassis Body -->
+      <geom name="chassis_base_vis" class="chassis_visual" size="0.10 0.060 0.015" pos="0 0 0.015"/>
+      <geom name="chassis_base_col" class="chassis_collision" size="0.09 0.055 0.015" pos="0 0 0.015"/>
+
+      <!-- Top Bumper / Cover Deck -->
+      <geom name="chassis_top" class="chassis_visual" size="0.09 0.055 0.005" pos="0 0 0.035" material="accent_mat"/>
+
+      <!-- Front Ultrasonic Sensor (HC-SR04) -->
+      <geom name="sonar_body" type="box" size="0.008 0.022 0.01" pos="0.10 0 0.025" material="sensor_mat" contype="0" conaffinity="0" mass="0.01"/>
+      <geom name="sonar_tx" type="cylinder" size="0.008 0.004" pos="0.108 0.011 0.025" euler="0 90 0" material="accent_mat" contype="0" conaffinity="0" mass="0.005"/>
+      <geom name="sonar_rx" type="cylinder" size="0.008 0.004" pos="0.108 -0.011 0.025" euler="0 90 0" material="accent_mat" contype="0" conaffinity="0" mass="0.005"/>
+
+      <!-- Forward-Facing Rangefinder Site -->
+      <site name="sonar_site" pos="0.112 0 0.025" euler="0 90 0" size="0.005" rgba="1 0 0 0"/>
+
+      <!-- Calibrated Forward Vision Camera -->
+      <camera name="robot_eye_camera" pos="0.10 0 0.10" xyaxes="0 -1 0 0.20 0 0.98" fovy="65"/>
+
+      <!-- Third-Person Chasing Camera -->
+      <camera name="third_person_view" pos="-0.85 0 0.55" xyaxes="0 -1 0 0.35 0 0.93" mode="trackcom"/>
+
+      <!-- SMARTPHONE HEAD: DOCKED AT 35-DEGREE TILT ANGLE -->
+      <body name="smartphone_head" pos="0.01 0 0.04" euler="0 -35 0">
+        <geom name="phone_body" type="box" size="0.075 0.038 0.004" pos="0 0 0.04" material="phone_body_mat" contype="0" conaffinity="0" mass="0.12"/>
+        <geom name="phone_screen" type="box" size="0.070 0.034 0.001" pos="0 0 0.044" material="phone_screen_mat" contype="0" conaffinity="0" mass="0.01"/>
+        <geom name="eye_left" type="cylinder" size="0.012 0.001" pos="0.018 0.016 0.045" euler="0 0 0" material="eye_glow_mat" contype="0" conaffinity="0" mass="0.001"/>
+        <geom name="eye_right" type="cylinder" size="0.012 0.001" pos="0.018 -0.016 0.045" euler="0 0 0" material="eye_glow_mat" contype="0" conaffinity="0" mass="0.001"/>
+      </body>
+
+      <!-- WHEELS & DIFFERENTIAL ACTUATION -->
+      <body name="wheel_fl" pos="0.065 0.075 0">
+        <joint name="wheel_fl_joint" type="hinge" axis="0 1 0" damping="0.02" armature="0.001"/>
+        <geom name="wheel_fl_geom" class="wheel_geom" euler="90 0 0"/>
+      </body>
+      <body name="wheel_rl" pos="-0.065 0.075 0">
+        <joint name="wheel_rl_joint" type="hinge" axis="0 1 0" damping="0.02" armature="0.001"/>
+        <geom name="wheel_rl_geom" class="wheel_geom" euler="90 0 0"/>
+      </body>
+      <body name="wheel_fr" pos="0.065 -0.075 0">
+        <joint name="wheel_fr_joint" type="hinge" axis="0 1 0" damping="0.02" armature="0.001"/>
+        <geom name="wheel_fr_geom" class="wheel_geom" euler="90 0 0"/>
+      </body>
+      <body name="wheel_rr" pos="-0.065 -0.075 0">
+        <joint name="wheel_rr_joint" type="hinge" axis="0 1 0" damping="0.02" armature="0.001"/>
+        <geom name="wheel_rr_geom" class="wheel_geom" euler="90 0 0"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <sensor>
+    <rangefinder name="ultrasonic_sonar" site="sonar_site"/>
+  </sensor>
+
+  <actuator>
+    <velocity name="act_fl" joint="wheel_fl_joint" class="motor_actuator"/>
+    <velocity name="act_rl" joint="wheel_rl_joint" class="motor_actuator"/>
+    <velocity name="act_fr" joint="wheel_fr_joint" class="motor_actuator"/>
+    <velocity name="act_rr" joint="wheel_rr_joint" class="motor_actuator"/>
+  </actuator>
+</mujoco>
