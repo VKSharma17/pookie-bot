@@ -3,241 +3,686 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PookieBot — Warm Embodied Companionship Powered by Your Spare Smartphone</title>
+  <title>PookieBot — Persistent Companion Mind, Transient Robot Bodies</title>
+  <meta name="description" content="PookieBot turns any household's spare Android smartphone into a memory-grounded home companion powered by an open, safety-gated ~₹4,000 wheeled base." />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #070b14;
-      --surface: #0f172a;
-      --card: rgba(17, 24, 39, 0.85);
-      --border: rgba(148, 163, 184, 0.16);
-      --cyan: #38bdf8;
-      --pink: #f472b6;
-      --green: #4ade80;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --paper: #f7f5f0;
+      --white: #ffffff;
+      --ink: #14171c;
+      --ink-soft: #4b5563;
+      --muted: #6b7280;
+      --line: #e2ddd3;
+      --line-strong: #cfc8ba;
+      --cobalt: #1d4ed8;
+      --cobalt-soft: #eff6ff;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --dark-panel: #111827;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 45%),
-                  radial-gradient(circle at bottom left, rgba(244, 114, 182, 0.10), transparent 40%),
-                  var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.6;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
     }
-    a { color: var(--cyan); text-decoration: none; }
-    .container { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
 
-    nav {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 18px 0; border-bottom: 1px solid var(--border);
+    a { color: var(--cobalt); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(247, 245, 240, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
     }
-    .logo { font-weight: 800; font-size: 20px; display: flex; align-items: center; gap: 8px; }
-    .nav-links { display: flex; gap: 18px; font-size: 14px; font-weight: 600; align-items: center; }
+    .nav-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 62px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .brand-mark {
+      width: 28px;
+      height: 20px;
+      background: var(--dark-panel);
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 4px;
+    }
+    .brand-mark span {
+      width: 6px;
+      height: 8px;
+      border-radius: 3px;
+      background: #38bdf8;
+      display: block;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-links a { color: var(--ink-soft); }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+    .nav-cta {
+      padding: 7px 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--ink) !important;
+      font-size: 13px;
+    }
+    .nav-cta:hover { border-color: var(--ink); }
 
-    .hero { padding: 64px 0 44px; text-align: center; }
-    .badge {
-      display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--cyan);
-      margin-bottom: 18px;
+    /* Hero Section */
+    .hero {
+      padding: 54px 0 44px;
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cobalt);
+      margin-bottom: 14px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 36px;
+      align-items: center;
     }
     h1 {
-      font-size: clamp(32px, 5vw, 54px); font-weight: 800; line-height: 1.12;
-      max-width: 840px; margin: 0 auto 18px; letter-spacing: -0.02em;
+      font-size: clamp(32px, 4.2vw, 48px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+      color: var(--ink);
     }
-    h1 span { background: linear-gradient(90deg, var(--cyan), var(--pink)); -webkit-background-clip: text; color: transparent; }
-    .subtitle {
-      font-size: clamp(16px, 2vw, 19px); color: var(--muted);
-      max-width: 720px; margin: 0 auto 28px;
+    .hero-lead {
+      font-size: 17px;
+      color: var(--ink-soft);
+      margin-bottom: 24px;
     }
-    .cta-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
     .btn {
-      padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: 15px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid var(--line-strong);
+      background: var(--white);
+      color: var(--ink);
+      cursor: pointer;
     }
-    .btn-primary { background: var(--cyan); color: #020617; border-color: var(--cyan); }
-    .btn:hover { transform: translateY(-1px); }
+    .btn:hover { text-decoration: none; border-color: var(--ink); }
+    .btn-primary {
+      background: var(--ink);
+      color: var(--white);
+      border-color: var(--ink);
+    }
+    .btn-primary:hover { background: #262b34; }
 
-    .demo-box {
-      margin: 24px auto 56px;
-      background: var(--card);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    .hero-note {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
     }
-    .demo-frame {
+
+    /* Embedded Video Player Card */
+    .video-card {
+      background: var(--dark-panel);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 22px 46px rgba(17, 24, 39, 0.14);
+      border: 1px solid #1f2937;
+    }
+    .video-frame {
+      position: relative;
+      width: 100%;
       aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
       background: #030712;
+    }
+    .video-frame iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .video-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 4px 2px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .video-caption a { color: #93c5fd; font-weight: 600; }
+
+    /* General Sections */
+    section {
+      padding: 56px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .sec-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    h2 {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+    .sec-intro {
+      font-size: 16px;
+      color: var(--ink-soft);
+      max-width: 720px;
+      margin-bottom: 30px;
+    }
+
+    /* Two-column Problem vs Thesis */
+    .split-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .panel {
+      background: var(--white);
+      border: 1px solid var(--line);
       border-radius: 14px;
-      border: 1px solid var(--border);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 24px; text-align: center; gap: 12px;
+      padding: 24px;
+    }
+    .panel-label {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .label-warn { background: var(--amber-soft); color: var(--amber); }
+    .label-ok { background: var(--cobalt-soft); color: var(--cobalt); }
+    .panel h3 { font-size: 19px; margin-bottom: 10px; font-weight: 700; }
+    .panel p { font-size: 15px; color: var(--ink-soft); margin-bottom: 12px; }
+    .panel ul { padding-left: 18px; color: var(--ink-soft); font-size: 14px; display: grid; gap: 7px; }
+
+    /* Home Scenarios / Life Stages */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .stage-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cobalt);
+      margin-bottom: 6px;
+    }
+    .stage-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal);
+      margin-left: 6px;
     }
 
-    section { padding: 36px 0; }
-    h2 { font-size: 28px; font-weight: 800; margin-bottom: 10px; }
-    .sec-lead { color: var(--muted); max-width: 720px; margin-bottom: 24px; }
-
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+    /* Architecture Schematic */
+    .arch-box {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 26px;
     }
-    .card h3 { font-size: 17px; margin-bottom: 8px; color: var(--cyan); }
-    .card p { font-size: 14px; color: var(--muted); }
-
-    table {
-      width: 100%; border-collapse: collapse; background: var(--card);
-      border-radius: 16px; overflow: hidden; border: 1px solid var(--border); font-size: 14px;
+    .tier-stack {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
     }
-    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: rgba(15, 23, 42, 0.9); color: var(--cyan); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
-    tr.highlight { background: rgba(56, 189, 248, 0.08); font-weight: 600; }
-
-    .metrics {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 20px;
+    .tier-row {
+      display: grid;
+      grid-template-columns: 220px 1fr 220px;
+      gap: 16px;
+      align-items: center;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fcfbf8;
     }
-    .metric {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center;
+    .tier-row.safety {
+      background: #f8fafc;
+      border-color: #cbd5e1;
     }
-    .metric strong { display: block; font-size: 24px; color: var(--green); }
-    .metric span { font-size: 12px; color: var(--muted); }
+    .tier-name { font-weight: 800; font-size: 15px; }
+    .tier-sub { font-family: var(--mono); font-size: 11px; color: var(--cobalt); margin-top: 2px; }
+    .tier-desc { font-size: 14px; color: var(--ink-soft); }
+    .tier-contract {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--paper);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
 
+    /* Proof & Benchmarks Bar */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .stat {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stat strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .stat span { font-size: 13px; color: var(--muted); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+    th {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: #faf9f6;
+    }
+    tr:last-child td { border-bottom: 0; }
+    tr.pookie-row { background: #eff6ff; font-weight: 600; }
+
+    /* Roadmap Honest Status */
+    .roadmap-step {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-dot {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .dot-live { color: var(--teal); }
+    .dot-next { color: var(--cobalt); }
+    .dot-pro { color: var(--amber); }
+
+    /* Footer */
     footer {
-      margin-top: 48px; padding: 28px 0 42px; border-top: 1px solid var(--border);
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; color: var(--muted); font-size: 13px;
+      padding: 34px 0 54px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 880px) {
+      .hero-grid, .split-2, .grid-3, .tier-row, .stat-strip {
+        grid-template-columns: 1fr;
+      }
+      .nav-links a:not(.nav-cta) { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <nav>
-      <div class="logo">🧸 <span>PookieBot</span></div>
-      <div class="nav-links">
-        <a href="#thesis">Thesis</a>
-        <a href="#architecture">3-Tier Stack</a>
-        <a href="#bom">BOM Comparison</a>
-        <a href="https://github.com/VKSharma17/pookie-bot" target="_blank">GitHub</a>
-      </div>
-    </nav>
+  <header>
+    <div class="wrap nav-inner">
+      <a href="#" class="brand" style="text-decoration:none">
+        <span class="brand-mark"><span></span><span></span></span>
+        PookieBot
+      </a>
+      <nav class="nav-links">
+        <a href="#why">Why This Exists</a>
+        <a href="#scenarios">Use Cases</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#roadmap">Build Status</a>
+        <a href="#economics">Unit Economics</a>
+        <a href="https://github.com/VKSharma17/pookie-bot" target="_blank" class="nav-cta">GitHub Repo &rarr;</a>
+      </nav>
+    </div>
+  </header>
 
-    <header class="hero">
-      <div class="badge">Zero-COGS Compute Head &bull; Sim-to-Real OpenBot HAL</div>
-      <h1>A Warm, Patient Home Companion — <span>Powered by Your Spare Smartphone.</span></h1>
-      <p class="subtitle">
-        Past social robots failed because they rebuilt a smartphone inside expensive plastic shells. PookieBot runs an empathetic, memory-grounded companion mind on any spare Android phone paired with a ~₹4,000 safe motorized base—starting with proactive Elder Care check-ins and evolving across family life stages.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="#demo">▶ Watch 60s Demo</a>
-        <a class="btn" href="https://github.com/VKSharma17/pookie-bot" target="_blank">Explore Open Codebase</a>
-        <a class="btn" href="mailto:vinaykrishnasharma@gmail.com?subject=PookieBot%20Demo%20%26%20Early%20Access">Request Access</a>
-      </div>
-    </header>
+  <main class="wrap">
+    <!-- HERO -->
+    <div class="hero">
+      <div class="eyebrow">Open Embodied AI &bull; Bengaluru, India &bull; Built on MuJoCo 4.0 + OpenBot HAL</div>
+      <div class="hero-grid">
+        <div>
+          <h1>Keep the companion mind. Swap the body as life changes.</h1>
+          <p class="hero-lead">
+            Previous home robots failed because companies rebuilt a smartphone inside expensive plastic shells—then locked households into one static role. PookieBot puts a warm, memory-grounded multimodal AI on any spare Android phone and pairs it with a swappable ~₹4,000 (~$45) open motorized base with hardware-enforced safety.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/VKSharma17/pookie-bot" target="_blank">Inspect Codebase</a>
+            <a class="btn" href="mailto:vinaykrishnasharma@gmail.com?subject=PookieBot%20Demo%20%26%20Feedback">Contact Founder</a>
+          </div>
+          <div class="hero-note">
+            Starter Wedge: Proactive Elder Care &bull; Multi-device Web/ADB Stack &bull; Pre-pilot Open Build
+          </div>
+        </div>
 
-    <div class="demo-box" id="demo">
-      <div class="demo-frame">
-        <!-- Replace with unlisted YouTube embed once uploaded:
-        <iframe width="100%" height="100%" src="https://www.youtube.com/embed/YOUR_VIDEO_ID" frameborder="0" allowfullscreen style="border-radius:12px;"></iframe>
-        -->
-        <div style="font-size:38px;">🤖 📱 🛞</div>
-        <h3 style="font-size:20px;">PookieBot 60-Second Proof-of-Motion Showcase</h3>
-        <p style="color:#94a3b8;max-width:560px;font-size:14px;">
-          Live Android Smartphone Face &amp; Voice &bull; Mobile Caregiver Remote App (<code>remote.html</code>) &bull; Calibrated MuJoCo 4.0.1 Digital Twin &bull; &lt;20 cm Tier-1 Ultrasonic Safety Cutoff &bull; ArUco Auto-Docking.
-        </p>
-        <p style="font-size:12px;color:#38bdf8;">Live demo video link drops here upon upload.</p>
+        <div class="video-card" id="demo">
+          <div class="video-frame">
+            <iframe
+              src="https://www.youtube.com/embed/jhLVpw-XRh4?rel=0"
+              title="PookieBot 60-Second Walkthrough"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="video-caption">
+            <span>Narrated walkthrough: 2D Map Trace &rarr; Gemini VLM Care Check &rarr; Visual Inspection &rarr; ArUco Dock &rarr; Mobile Teleop</span>
+            <a href="https://youtu.be/5dtPUH12viw" target="_blank">Raw silent submission take &nearr;</a>
+          </div>
+        </div>
       </div>
     </div>
 
-    <section id="thesis">
-      <h2>Persistent Mind. Transient Hardware.</h2>
-      <p class="sec-lead">
-        Unlike static tabletop speakers or closed single-purpose kids' toys, PookieBot decouples its cognitive intelligence, voice, memory, and Pixar-style eye face from the chassis underneath.
+    <!-- WHY THIS EXISTS -->
+    <section id="why">
+      <div class="sec-tag">01 / The Core Insight</div>
+      <h2>Every drawer already has the expensive half of a home robot.</h2>
+      <p class="sec-intro">
+        Consumer social robots like Jibo, Vector, Kuri, and Loona ran into the exact same wall: 70%+ of their bill of materials went toward cameras, displays, microphones, Wi-Fi radios, speakers, and edge processors—hardware most families already own in an older phone.
       </p>
-      <div class="grid-3">
-        <div class="card">
-          <h3>1. Proactive Family Check-Ins</h3>
-          <p>Built for urban dual-income and NRI families caring for aging parents at home. Delivers hydration &amp; medication nudges, relays verbatim family messages, and answers spatial room questions.</p>
+
+      <div class="split-2">
+        <div class="panel">
+          <span class="panel-label label-warn">What Breaks With Traditional Social Robots</span>
+          <h3>High BOM, fragile cloud dependence, and single-age obsolescence</h3>
+          <ul>
+            <li><strong>Duplicated electronics:</strong> Shipping a custom SoC, screen, battery, and microphone array pushes retail prices to ₹25,000–₹65,000.</li>
+            <li><strong>Static age lock-in:</strong> A talking toy bought for a 6-year-old ends up in a closet two years later because the hardware and software can't grow with the household.</li>
+            <li><strong>Zero repairability:</strong> Proprietary motors and cloud-only servers brick the entire device when support stops.</li>
+          </ul>
         </div>
-        <div class="card">
-          <h3>2. Evolves Across Life Stages</h3>
-          <p>Switch cleanly between <strong>Elder Care (Amma)</strong>, <strong>Kids &amp; Patient Tutor</strong>, and <strong>Adult Desk Focus</strong>—adapting voice warmth, speed limits, and persistent context without new hardware.</p>
-        </div>
-        <div class="card">
-          <h3>3. Remote Teleop Web App</h3>
-          <p>Family members open a simple mobile web URL (<code>/remote.html</code>) from anywhere on the network to view PookieBot's live camera, steer on a 2D map, or speak aloud through its speaker.</p>
+
+        <div class="panel">
+          <span class="panel-label label-ok">The PookieBot Approach</span>
+          <h3>Zero-COGS smartphone head over a deterministic open chassis</h3>
+          <ul>
+            <li><strong>Phone = Compute, Face &amp; Sensors:</strong> A spare Android phone runs expressive eyes, camera vision, voice interaction, and persistent family memory.</li>
+            <li><strong>Open ₹4,000 Mobility Base:</strong> Common TT motors, an H-bridge driver, Arduino, and an ultrasonic rangefinder act purely as a safe physical plugin.</li>
+            <li><strong>Transient Bodies, Persistent Memory:</strong> Move seamlessly from MuJoCo simulation &rarr; starter wheeled base &rarr; LiDAR/depth Pro chassis without losing context.</li>
+          </ul>
         </div>
       </div>
     </section>
 
+    <!-- REAL HOME USE CASES -->
+    <section id="scenarios">
+      <div class="sec-tag">02 / Product Experience</div>
+      <h2>One companion brain across three household roles</h2>
+      <p class="sec-intro">
+        Instead of buying separate gadgets, families switch PookieBot's behavioral persona, tone, speed bounds, and active memory profile through software.
+      </p>
+
+      <div class="grid-3">
+        <div class="panel">
+          <div class="stage-num">MODE 01 <span class="stage-pill">Beachhead Wedge</span></div>
+          <h3>Proactive Elder Care</h3>
+          <p>Built for urban nuclear &amp; NRI families looking out for aging parents:</p>
+          <ul>
+            <li>Gentle water &amp; evening medication reminders at the living-room sofa.</li>
+            <li><strong>Exact verbatim relays:</strong> "Go to Amma and tell her dinner is on the table."</li>
+            <li>Remote mobile web app lets family members drive in, see through the phone POV camera, or speak directly out of the robot speaker.</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="stage-num">MODE 02</div>
+          <h3>Kids &amp; Patient Tutor</h3>
+          <p>Turns the same spare phone into a curious tabletop &amp; floor companion:</p>
+          <ul>
+            <li>Answers object questions visually ("Drive to the flower pot and tell me what it is").</li>
+            <li>Teaches names of pets, family photos, and rooms on the fly.</li>
+            <li>Enforces capped low motor speeds and soft nursery alerts.</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="stage-num">MODE 03</div>
+          <h3>Desk &amp; Wellness Focus</h3>
+          <p>Sits alongside your laptop as an ambient physical accountability buddy:</p>
+          <ul>
+            <li>Calm posture and hydration prompts without noisy smartphone notifications.</li>
+            <li>Returns on its own via closed-loop ArUco marker visual docking.</li>
+            <li>Sub-millisecond physical STOP overrides any autonomous task instantly.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-TIER ARCHITECTURE -->
     <section id="architecture">
-      <h2>3-Tier Safety-Gated Architecture</h2>
-      <p class="sec-lead">Cloud VLMs are non-deterministic. Physical safety at PookieBot never waits on the cloud.</p>
-      <div class="grid-3">
-        <div class="card">
-          <h3>Tier 3: Multimodal Brain &amp; Memory</h3>
-          <p>Gemini VLM reasoning with JSON action grounding, semantic room landmarks, persistent family profiles, and instant sub-10ms offline CV fallback.</p>
-        </div>
-        <div class="card">
-          <h3>Tier 2: Spare Smartphone Head</h3>
-          <p>HTML5 WebSocket Pixar-style eye engine (<code>face.html</code>), TTS/STT voice loop, HD camera, and zero-install Mobile Companion App (<code>remote.html</code>).</p>
-        </div>
-        <div class="card">
-          <h3>Tier 1: OpenBot Safe Body HAL</h3>
-          <p>115200-baud serial contract shared 1:1 between our calibrated MuJoCo 4.0.1 twin (1.21 kg, &plusmn;0.4 Nm) and physical Arduino + Cytron MDD3A + HC-SR04 hardware.</p>
-        </div>
-      </div>
+      <div class="sec-tag">03 / Engineering Architecture</div>
+      <h2>Non-deterministic AI above. Deterministic physical safety below.</h2>
+      <p class="sec-intro">
+        Cloud Vision-Language Models are expressive and semantic, but they can hallucinate coordinates or stall on network latency. PookieBot strictly separates semantic planning from real-time actuator safety.
+      </p>
 
-      <div class="metrics">
-        <div class="metric"><strong>&lt; 1 ms</strong><span>Voice STOP Preemption</span></div>
-        <div class="metric"><strong>20.0 cm</strong><span>Deterministic HAL E-STOP</span></div>
-        <div class="metric"><strong>~₹4,000</strong><span>Target Base Chassis BOM</span></div>
-        <div class="metric"><strong>12 / 12</strong><span>Automated Regression Checks</span></div>
+      <div class="arch-box">
+        <div class="tier-stack">
+          <div class="tier-row">
+            <div>
+              <div class="tier-name">Tier 3: Embodied Mind</div>
+              <div class="tier-sub">core/vlm_agent.py &bull; core/memory.py</div>
+            </div>
+            <div class="tier-desc">
+              Gemini multimodal planning grounds camera frames and persistent family/room memory into structured JSON intents (<code>check_in</code>, <code>inspect_landmark</code>, <code>relay_message</code>, <code>dock</code>), with a local OpenCV + rule fallback when offline.
+            </div>
+            <div class="tier-contract">
+              VLM &rarr; JSON Intent<br />Offline fallback &lt;10 ms
+            </div>
+          </div>
+
+          <div class="tier-row">
+            <div>
+              <div class="tier-name">Tier 2: Phone &amp; Web Interfaces</div>
+              <div class="tier-sub">web/face.html &bull; remote.html &bull; stage.html</div>
+            </div>
+            <div class="tier-desc">
+              Real-time WebSocket bridge synchronizing three clean screens: animated OLED eyes &amp; captions on the mounted robot phone, Mission Control &amp; HiDPI 2D room trajectory map on the host, and mobile POV teleop on the caregiver's phone.
+            </div>
+            <div class="tier-contract">
+              Zero-install HTML5/WS<br />Pure Pursuit + IBVS
+            </div>
+          </div>
+
+          <div class="tier-row safety">
+            <div>
+              <div class="tier-name">Tier 1: Safe Body HAL</div>
+              <div class="tier-sub">core/hal.py &bull; firmware/</div>
+            </div>
+            <div class="tier-desc">
+              A single 115200-baud serial abstraction drives both our MuJoCo 4.0.1 digital twin (1.21 kg, &plusmn;0.4 Nm torque ceiling, synthetic rangefinder) and physical Arduino + Cytron MDD3A hardware—enforcing obstacle cutoffs locally regardless of cloud state.
+            </div>
+            <div class="tier-contract">
+              TX: c&lt;L&gt;,&lt;R&gt; | RX: s&lt;cm&gt;<br />Cutoff: &lt;20 cm E-STOP
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-strip">
+          <div class="stat">
+            <strong>&lt; 1 ms</strong>
+            <span>Preemptive STOP breaking active trajectories</span>
+          </div>
+          <div class="stat">
+            <strong>20.0 cm</strong>
+            <span>Local ultrasonic hardware obstacle cutoff</span>
+          </div>
+          <div class="stat">
+            <strong>~21.8 cm</strong>
+            <span>Closed-loop ArUco fiducial docking accuracy</span>
+          </div>
+          <div class="stat">
+            <strong>12 / 12</strong>
+            <span>Automated MuJoCo + brain regression checks</span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="bom">
-      <h2>Why PookieBot Cuts Companion Robot Cost by ~90%</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Platform</th>
-            <th>Approx. Hardware Cost</th>
-            <th>Face / Compute / Cam</th>
-            <th>Hardware Lock-In</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Miko 3 / Mini</td>
-            <td>~₹20,000 – ₹28,000</td>
-            <td>Custom low-end screen &amp; SoC</td>
-            <td>Closed kids-only toy</td>
-          </tr>
-          <tr>
-            <td>Loona Petbot</td>
-            <td>~₹55,000 – ₹65,000</td>
-            <td>Proprietary display &amp; actuators</td>
-            <td>High repair/obsolescence cost</td>
-          </tr>
-          <tr class="highlight">
-            <td>PookieBot (Starter + Pro Ladder)</td>
-            <td>~₹4,000 Base + Spare Phone</td>
-            <td>Your Android AMOLED, Mic, Cam</td>
-            <td>Transient HAL: Sim &rarr; ₹4k Base &rarr; Pro (OAK-D + LiDAR)</td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- HONEST BUILD STATUS & ROADMAP -->
+    <section id="roadmap">
+      <div class="sec-tag">04 / Current State &amp; Roadmap</div>
+      <h2>Built openly: what works today and what comes next</h2>
+      <p class="sec-intro">
+        PookieBot is currently a pre-revenue, pre-pilot solo engineering build in Bengaluru. Here is our exact honest maturity across simulation, starter hardware, and autonomous Pro sensing.
+      </p>
+
+      <div class="grid-3">
+        <div class="panel roadmap-step">
+          <span class="status-dot dot-live">&#9679; Verified Today</span>
+          <h3>Sim-to-Real Software &amp; Digital Twin</h3>
+          <p>Calibrated MuJoCo 4.0.1 apartment simulation, Gemini VLM planning + local CV fallback, live phone face bridge, 2D drawn path follower, and caregiver remote web app all pass end-to-end tests.</p>
+        </div>
+
+        <div class="panel roadmap-step">
+          <span class="status-dot dot-next">&#9679; In Bench Bring-Up</span>
+          <h3>Starter Physical Base (~₹4,000)</h3>
+          <p>4WD TT geared chassis, Cytron MDD3A dual MOSFET driver, Arduino controller, HC-SR04 front sonar, plus wheel encoders &amp; downward VL53L0X cliff sensors calibrated for real tiles and rugs.</p>
+        </div>
+
+        <div class="panel roadmap-step">
+          <span class="status-dot dot-pro">&#9679; Next Milestone</span>
+          <h3>Edge AI &amp; Pro Autonomy Body</h3>
+          <p>Swap the body without changing the mind: on-phone local Gemma SLM reasoning for private offline chats, plus OAK-D Lite stereo depth &amp; RPLIDAR A1 2D SLAM for multi-room navigation.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ECONOMICS -->
+    <section id="economics">
+      <div class="sec-tag">05 / Unit Economics</div>
+      <h2>Why decoupling the phone changes household robotics math</h2>
+      <p class="sec-intro">Comparing proprietary consumer companion hardware against PookieBot's bring-your-own-phone architecture.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>System</th>
+              <th>Estimated Hardware Cost</th>
+              <th>Vision, Screen &amp; Compute</th>
+              <th>Upgradeability</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Miko 3 / Mini</td>
+              <td>₹20,000 – ₹28,000</td>
+              <td>Low-end custom screen &amp; embedded SoC</td>
+              <td>Locked to children's content ecosystem</td>
+            </tr>
+            <tr>
+              <td>Loona Petbot</td>
+              <td>₹55,000 – ₹65,000</td>
+              <td>Proprietary display, servos &amp; compute board</td>
+              <td>Closed actuators; expensive out-of-warranty repair</td>
+            </tr>
+            <tr>
+              <td>Legacy Anki Vector / Jibo</td>
+              <td>₹25,000 – ₹75,000 (discontinued)</td>
+              <td>Embedded mobile chipsets inside custom shells</td>
+              <td>Bricked or limited when proprietary servers shut down</td>
+            </tr>
+            <tr class="pookie-row">
+              <td>PookieBot (Starter OpenBot Base)</td>
+              <td>~₹4,000 (~$45) Base + Spare Phone</td>
+              <td>Reuses household Android AMOLED, mic, speaker &amp; SoC</td>
+              <td>Identical HAL scales from MuJoCo &rarr; Starter &rarr; Depth/LiDAR</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <footer>
       <div>
-        <strong>PookieBot</strong> &bull; Independently built in Bengaluru by <strong>Vinay Krishna Sharma</strong>
+        <strong>PookieBot</strong> &mdash; Independently built in Bengaluru by <strong>Vinay Krishna Sharma</strong>.
       </div>
       <div>
-        Contact: <a href="mailto:vinaykrishnasharma@gmail.com">vinaykrishnasharma@gmail.com</a> &bull;
-        <a href="https://github.com/VKSharma17/pookie-bot" target="_blank">GitHub Repo</a>
+        <a href="https://github.com/VKSharma17/pookie-bot" target="_blank">GitHub</a> &bull;
+        <a href="https://youtu.be/jhLVpw-XRh4" target="_blank">Narrated Demo</a> &bull;
+        <a href="mailto:vinaykrishnasharma@gmail.com">vinaykrishnasharma@gmail.com</a>
       </div>
     </footer>
-  </div>
+  </main>
 </body>
 </html>
