@@ -411,7 +411,7 @@
         <a href="#architecture">Architecture</a>
         <a href="#roadmap">Build Status</a>
         <a href="#economics">Unit Economics</a>
-        <a href="https://github.com/VKSharma17/pookie-bot" target="_blank" class="nav-cta">GitHub Repo &rarr;</a>
+        <a href="#demo" class="nav-cta">Watch Demo &darr;</a>
       </nav>
     </div>
   </header>
@@ -419,19 +419,19 @@
   <main class="wrap">
     <!-- HERO -->
     <div class="hero">
-      <div class="eyebrow">Open Embodied AI &bull; Bengaluru, India &bull; Built on MuJoCo 4.0 + OpenBot HAL</div>
+      <div class="eyebrow">Embodied Home Robotics &bull; Bengaluru, India &bull; Built on MuJoCo 4.0 + Serial HAL</div>
       <div class="hero-grid">
         <div>
           <h1>Keep the companion mind. Swap the body as life changes.</h1>
           <p class="hero-lead">
-            Previous home robots failed because companies rebuilt a smartphone inside expensive plastic shells—then locked households into one static role. PookieBot puts a warm, memory-grounded multimodal AI on any spare Android phone and pairs it with a swappable ~₹4,000 (~$45) open motorized base with hardware-enforced safety.
+            Previous home robots failed because companies rebuilt a smartphone inside expensive plastic shells—then locked households into one static role. PookieBot puts a warm, memory-grounded multimodal AI on any spare Android phone and pairs it with a swappable ~₹4,000 (~$45) modular motorized base with hardware-enforced safety.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://github.com/VKSharma17/pookie-bot" target="_blank">Inspect Codebase</a>
-            <a class="btn" href="mailto:vinaykrishnasharma@gmail.com?subject=PookieBot%20Demo%20%26%20Feedback">Contact Founder</a>
+            <a class="btn btn-primary" href="#architecture">Explore Architecture</a>
+            <a class="btn" href="mailto:vinaykrishnasharma@gmail.com?subject=PookieBot%20Demo%20%26%20Pilot%20Inquiry">Contact Founder</a>
           </div>
           <div class="hero-note">
-            Starter Wedge: Proactive Elder Care &bull; Multi-device Web/ADB Stack &bull; Pre-pilot Open Build
+            Starter Wedge: Proactive Elder Care &bull; Multi-Device Companion App &bull; Pre-Pilot Build
           </div>
         </div>
 
@@ -540,33 +540,33 @@
           <div class="tier-row">
             <div>
               <div class="tier-name">Tier 3: Embodied Mind</div>
-              <div class="tier-sub">core/vlm_agent.py &bull; core/memory.py</div>
+              <div class="tier-sub">Vision-Language Reasoning &bull; Persistent Memory</div>
             </div>
             <div class="tier-desc">
-              Gemini multimodal planning grounds camera frames and persistent family/room memory into structured JSON intents (<code>check_in</code>, <code>inspect_landmark</code>, <code>relay_message</code>, <code>dock</code>), with a local OpenCV + rule fallback when offline.
+              Gemini multimodal planning grounds camera frames and persistent family/room memory into structured intents (check-ins, landmark inspection, verbatim relays, docking), with fast local CV fallback when offline.
             </div>
             <div class="tier-contract">
-              VLM &rarr; JSON Intent<br />Offline fallback &lt;10 ms
+              VLM &rarr; Structured Intent<br />Offline fallback &lt;10 ms
             </div>
           </div>
 
           <div class="tier-row">
             <div>
-              <div class="tier-name">Tier 2: Phone &amp; Web Interfaces</div>
-              <div class="tier-sub">web/face.html &bull; remote.html &bull; stage.html</div>
+              <div class="tier-name">Tier 2: Phone &amp; Companion UX</div>
+              <div class="tier-sub">Mounted Robot Head &bull; Mobile Teleop &bull; Stage</div>
             </div>
             <div class="tier-desc">
               Real-time WebSocket bridge synchronizing three clean screens: animated OLED eyes &amp; captions on the mounted robot phone, Mission Control &amp; HiDPI 2D room trajectory map on the host, and mobile POV teleop on the caregiver's phone.
             </div>
             <div class="tier-contract">
-              Zero-install HTML5/WS<br />Pure Pursuit + IBVS
+              Zero-install Web/WS<br />Pure Pursuit + IBVS
             </div>
           </div>
 
           <div class="tier-row safety">
             <div>
               <div class="tier-name">Tier 1: Safe Body HAL</div>
-              <div class="tier-sub">core/hal.py &bull; firmware/</div>
+              <div class="tier-sub">Hardware Abstraction Layer &bull; Embedded Control</div>
             </div>
             <div class="tier-desc">
               A single 115200-baud serial abstraction drives both our MuJoCo 4.0.1 digital twin (1.21 kg, &plusmn;0.4 Nm torque ceiling, synthetic rangefinder) and physical Arduino + Cytron MDD3A hardware—enforcing obstacle cutoffs locally regardless of cloud state.
@@ -601,7 +601,7 @@
     <!-- HONEST BUILD STATUS & ROADMAP -->
     <section id="roadmap">
       <div class="sec-tag">04 / Current State &amp; Roadmap</div>
-      <h2>Built openly: what works today and what comes next</h2>
+      <h2>Engineering maturity: what works today and what comes next</h2>
       <p class="sec-intro">
         PookieBot is currently a pre-revenue, pre-pilot solo engineering build in Bengaluru. Here is our exact honest maturity across simulation, starter hardware, and autonomous Pro sensing.
       </p>
@@ -678,8 +678,8 @@
         <strong>PookieBot</strong> &mdash; Independently built in Bengaluru by <strong>Vinay Krishna Sharma</strong>.
       </div>
       <div>
-        <a href="https://github.com/VKSharma17/pookie-bot" target="_blank">GitHub</a> &bull;
         <a href="https://youtu.be/jhLVpw-XRh4" target="_blank">Narrated Demo</a> &bull;
+        <a href="https://youtu.be/5dtPUH12viw" target="_blank">Live Demo Take</a> &bull;
         <a href="mailto:vinaykrishnasharma@gmail.com">vinaykrishnasharma@gmail.com</a>
       </div>
     </footer>
